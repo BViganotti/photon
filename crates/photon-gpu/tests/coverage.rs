@@ -78,3 +78,17 @@ fn missing_input_slot_is_a_typed_error() {
     assert!(matches!(error, photon_gpu::ExecError::MissingInput(5)), "{error:?}");
 }
 
+// @@TEST write_masks_and_swizzles_are_independent
+#[test]
+fn write_masks_and_swizzles_are_independent() {
+    let execution = run(
+        "ldi r0, 2.0\n\
+         mov r1.xy, r0\n\
+         ldi r2, 1.0\n\
+         sub r1.xy, r1, r2\n\
+         stout 0, r1\n\
+         end\n",
+    );
+    assert_eq!(execution.output(0), Some(Vec4::new(1.0, 1.0, 0.0, 0.0)));
+}
+
