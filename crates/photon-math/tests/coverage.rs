@@ -10,14 +10,14 @@ fn close4(a: Vec4, b: Vec4) -> bool {
     close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z) && close(a.w, b.w)
 }
 
-// @@TEST vec3_cross_and_reflect
+// @@TEST vec4_perspective_divide
 #[test]
-fn vec3_cross_and_reflect() {
-    assert_eq!(Vec3::X.cross(Vec3::Y), Vec3::Z);
-    assert_eq!(Vec3::Y.cross(Vec3::Z), Vec3::X);
-    let incident = Vec3::new(1.0, -1.0, 0.0);
-    let reflected = incident.reflect(Vec3::Y);
-    assert!(close(reflected.x, 1.0) && close(reflected.y, 1.0), "{reflected:?}");
-    assert!(close(Vec3::new(2.0, 0.0, 0.0).normalize().length(), 1.0));
+fn vec4_perspective_divide() {
+    let divided = Vec4::new(2.0, 4.0, 6.0, 2.0).perspective_divide();
+    assert_eq!(divided, Vec3::new(1.0, 2.0, 3.0));
+    let untouched = Vec4::new(2.0, 4.0, 6.0, 0.0).perspective_divide();
+    assert_eq!(untouched, Vec3::new(2.0, 4.0, 6.0));
+    assert_eq!(Vec4::new(1.0, 2.0, 3.0, 4.0).xyz(), Vec3::new(1.0, 2.0, 3.0));
+    assert_eq!(Vec4::new(1.0, 2.0, 3.0, 4.0).xy(), Vec2::new(1.0, 2.0));
 }
 
