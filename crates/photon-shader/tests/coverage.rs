@@ -121,3 +121,17 @@ fn user_functions_are_inlined_before_codegen() {
     assert!(isa.to_ascii_lowercase().contains("add"), "{isa}");
 }
 
+// @@TEST explicit_texture_lod_lowers_to_texlod
+#[test]
+fn explicit_texture_lod_lowers_to_texlod() {
+    let stage = compile_stage(
+        Stage::Fragment,
+        "uniform sampler2D u_tex;
+         void main(){ gl_FragColor = textureLod(u_tex, vec2(0.5), 2.0); }",
+    )
+    .expect("compile");
+    let isa = disassemble(&stage.program).to_ascii_lowercase();
+    assert!(isa.contains("texlod"), "{isa}");
+    assert_eq!(stage.analyzed.samplers, vec!["u_tex".to_string()]);
+}
+
