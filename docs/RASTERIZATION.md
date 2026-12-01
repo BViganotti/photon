@@ -127,8 +127,9 @@ watertightness case. The 50-scene corpus compares complete images.
 
 `photon-scene::reference` combines the AST interpreter with this f64 rasterizer
 to render a whole scene without the GPU executor or fixed-point path. It supports
-opaque draws and explicitly rejects blending, stencil, scissoring, mismatched
-depth test/write and color masks rather than pretending to model them.
+depth, culling and the three blend modes. It explicitly rejects stencil,
+scissoring, mismatched depth test/write and color masks rather than pretending
+to model them.
 
 ## Why two implementations?
 

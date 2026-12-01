@@ -177,7 +177,8 @@ Response:
 
 `image` is the real framebuffer encoded as a PNG (the encoder uses stored deflate
 blocks). `reference_image` is present only when requested. The reference path is
-opaque-only and will report an error for blending/stencil states.
+supports depth, culling and alpha/additive/multiply blending. It reports an
+error for stencil, scissor and color-mask states it does not model.
 
 #### Default uniform and texture binding
 

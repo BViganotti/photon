@@ -10,6 +10,8 @@ use photon_shader::Value;
 use crate::mesh::Mesh;
 use crate::program::Program;
 use crate::texture::{FilterMode, Texture2D, WrapMode};
+use photon_raster::{BlendMode, PipelineState};
+
 use crate::{Camera, DrawCall, Scene, SceneError};
 
 /// Scene width in pixels.
@@ -146,7 +148,7 @@ pub fn scene(index: usize) -> Result<(Scene, usize), SceneError> {
     match material {
         0 => {
             program
-                .set_uniform("u_tint", Value::vec4(tint[0], tint[1], tint[2], 1.0))
+                .set_uniform("u_tint", Value::vec4(tint[0], tint[1], tint[2], 0.55))
                 ?;
         }
         1 => {
@@ -207,7 +209,14 @@ pub fn scene(index: usize) -> Result<(Scene, usize), SceneError> {
 
     let program_index = scene.add_program(program);
     scene.clear(CLEAR, 1.0, 0);
-    scene.draw(DrawCall::new(mesh, program_index));
+    let mut call = DrawCall::new(mesh, program_index);
+    if material == 0 {
+        // Ten scenes exercise source-over alpha blending against the clear.
+        let mut state = PipelineState::for_framebuffer(WIDTH, HEIGHT);
+        state.blend = BlendMode::Alpha;
+        call = call.with_state(state);
+    }
+    scene.draw(call);
     Ok((scene, program_index))
 }
 

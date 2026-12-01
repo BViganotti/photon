@@ -4,8 +4,8 @@
 //! This path shares the parser/checker with the GPU pipeline but executes the
 //! shader AST directly and scan-converts in floating point. It is the oracle
 //! used by the 50-scene differential corpus and by the Studio's reference view.
-//! Opaque draws are supported; blending and stencil are rejected explicitly
-//! rather than approximated.
+//! Blending, depth and culling are supported; stencil and scissoring are
+//! rejected explicitly rather than approximated.
 
 use std::collections::BTreeMap;
 
@@ -190,6 +190,7 @@ pub fn render_reference(
                         depth: state.depth.test,
                         cull_back: state.cull != CullMode::None,
                         front_face_ccw: state.front_face == FrontFace::Ccw,
+                        blend: state.blend,
                     },
                     &mut shader,
                 );
@@ -219,11 +220,6 @@ pub fn render_reference(
 
 fn validate_state(call: &DrawCall) -> Result<(), SceneError> {
     let state = &call.state;
-    if state.blend != photon_raster::BlendMode::None {
-        return Err(SceneError::Unsupported(
-            "the reference renderer does not implement blending".into(),
-        ));
-    }
     if state.stencil.enabled {
         return Err(SceneError::Unsupported(
             "the reference renderer does not implement stencil".into(),

@@ -12,6 +12,8 @@
 
 use photon_math::Vec2;
 
+use crate::BlendMode;
+
 use crate::VARYING_SLOTS;
 
 /// A vertex for the reference renderer, in window space.
@@ -69,6 +71,8 @@ pub struct ReferenceState {
     pub cull_back: bool,
     /// Whether counter-clockwise is front.
     pub front_face_ccw: bool,
+    /// Blend mode applied to shaded fragments.
+    pub blend: BlendMode,
 }
 
 impl Default for ReferenceState {
@@ -77,6 +81,7 @@ impl Default for ReferenceState {
             depth: true,
             cull_back: false,
             front_face_ccw: true,
+            blend: BlendMode::None,
         }
     }
 }
@@ -342,11 +347,42 @@ pub fn reference_triangles_into<S: ReferenceShader>(
                 if state.depth {
                     target.depth[index] = depth;
                 }
+                let destination = target.color[index];
+                let blended = match state.blend {
+                    BlendMode::None => color,
+                    BlendMode::Alpha => {
+                        let d = destination.map(|value| value as f64 / 255.0);
+                        [
+                            color[0] * color[3] + d[0] * (1.0 - color[3]),
+                            color[1] * color[3] + d[1] * (1.0 - color[3]),
+                            color[2] * color[3] + d[2] * (1.0 - color[3]),
+                            color[3] + d[3] * (1.0 - color[3]),
+                        ]
+                    }
+                    BlendMode::Additive => {
+                        let d = destination.map(|value| value as f64 / 255.0);
+                        [
+                            color[0] + d[0],
+                            color[1] + d[1],
+                            color[2] + d[2],
+                            color[3] + d[3],
+                        ]
+                    }
+                    BlendMode::Multiply => {
+                        let d = destination.map(|value| value as f64 / 255.0);
+                        [
+                            color[0] * d[0],
+                            color[1] * d[1],
+                            color[2] * d[2],
+                            color[3] * d[3],
+                        ]
+                    }
+                };
                 target.color[index] = [
-                    quantize(color[0]),
-                    quantize(color[1]),
-                    quantize(color[2]),
-                    quantize(color[3]),
+                    quantize(blended[0]),
+                    quantize(blended[1]),
+                    quantize(blended[2]),
+                    quantize(blended[3]),
                 ];
                 target.passed += 1;
             }
