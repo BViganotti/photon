@@ -17,7 +17,7 @@ pub mod reference;
 pub use clip::{clip_triangle, ClipTriangle, ScreenVertex};
 pub use framebuffer::{Framebuffer, Rect};
 pub use raster::{rasterize_screen_triangle, DrawStats};
-pub use reference::{reference_coverage, reference_triangles};
+pub use reference::{reference_coverage, reference_triangles, reference_triangles_into};
 
 use std::fmt;
 

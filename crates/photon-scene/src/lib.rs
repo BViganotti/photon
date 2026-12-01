@@ -9,6 +9,7 @@ pub mod camera;
 pub mod command;
 pub mod mesh;
 pub mod program;
+pub mod reference;
 pub mod renderer;
 pub mod texture;
 
@@ -73,6 +74,8 @@ pub enum SceneError {
     Raster(RasterError),
     /// A texture could not be created.
     Texture(String),
+    /// A feature is not available in the selected renderer.
+    Unsupported(String),
 }
 
 impl fmt::Display for SceneError {
@@ -101,6 +104,7 @@ impl fmt::Display for SceneError {
             }
             SceneError::Raster(error) => write!(f, "rasterizer error: {error}"),
             SceneError::Texture(message) => write!(f, "texture error: {message}"),
+            SceneError::Unsupported(message) => write!(f, "unsupported: {message}"),
         }
     }
 }

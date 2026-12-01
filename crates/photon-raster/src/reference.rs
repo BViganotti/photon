@@ -226,6 +226,20 @@ pub fn reference_triangles<S: ReferenceShader>(
     shader: &mut S,
 ) -> ReferenceTarget {
     let mut target = ReferenceTarget::new(width, height);
+    reference_triangles_into(&mut target, triangles, state, shader);
+    target
+}
+
+/// Rasterize into an existing target, preserving color and depth from previous
+/// draws. This is what a multi-draw scene oracle needs.
+pub fn reference_triangles_into<S: ReferenceShader>(
+    target: &mut ReferenceTarget,
+    triangles: &[[RefVertex; 3]],
+    state: ReferenceState,
+    shader: &mut S,
+) {
+    let width = target.width;
+    let height = target.height;
     for triangle in triangles {
         let mut tri = *triangle;
         for vertex in &mut tri {
@@ -337,7 +351,6 @@ pub fn reference_triangles<S: ReferenceShader>(
             }
         }
     }
-    target
 }
 
 fn quantize(value: f64) -> u8 {
