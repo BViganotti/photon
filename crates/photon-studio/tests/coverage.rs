@@ -104,3 +104,22 @@ fn compile_error_reports_exact_stage_line_and_column() {
     assert_eq!(error.get("column").and_then(Json::as_f64), Some(23.0));
 }
 
+// @@TEST render_reference_and_inspect_provenance
+#[test]
+fn render_reference_and_inspect_provenance() {
+    let state = StudioState::new();
+    let value = render_red(&state);
+    assert_eq!(value.get("ok").and_then(Json::as_bool), Some(true));
+    assert!(value.get("image").and_then(Json::as_str).unwrap().starts_with("data:image/png"));
+    let difference = value.get("difference").unwrap();
+    assert_eq!(difference.get("different").and_then(Json::as_f64), Some(0.0));
+    let inspect = body(&state.handle(&post(
+        "/api/inspect",
+        Json::obj([("x", Json::Number(32.0)), ("y", Json::Number(32.0))]).stringify(),
+    )));
+    assert_eq!(inspect.get("hex").and_then(Json::as_str), Some("#ff0000ff"));
+    let draw = inspect.get("draw_call").unwrap();
+    assert_eq!(draw.get("label").and_then(Json::as_str), Some("mesh:cube"));
+    assert_eq!(draw.get("program_name").and_then(Json::as_str), Some("studio"));
+}
+
