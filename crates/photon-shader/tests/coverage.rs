@@ -135,3 +135,18 @@ fn explicit_texture_lod_lowers_to_texlod() {
     assert_eq!(stage.analyzed.samplers, vec!["u_tex".to_string()]);
 }
 
+// @@TEST int_promotion_and_zero_initialized_locals
+#[test]
+fn int_promotion_and_zero_initialized_locals() {
+    let stage = compile_stage(
+        Stage::Fragment,
+        "void main(){ float uninitialized; int i = 2; float y = i + 1.0;
+         gl_FragColor = vec4(uninitialized, y, 0.0, 1.0); }",
+    )
+    .expect("compile");
+    let output = evaluate(&stage.analyzed, BTreeMap::new(), &NoTextureBinding).expect("eval");
+    assert_eq!(
+        output.global("gl_FragColor").expect("color").lanes4(),
+        [0.0, 3.0, 0.0, 1.0]
+    );
+}
