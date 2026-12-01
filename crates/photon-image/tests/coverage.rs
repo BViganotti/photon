@@ -38,3 +38,13 @@ fn png_roundtrips_rgba_with_odd_dimensions() {
     assert_eq!(decoded, image);
 }
 
+// @@TEST tga_roundtrips_true_color_and_alpha
+#[test]
+fn tga_roundtrips_true_color_and_alpha() {
+    let mut image = Image::filled(11, 5, [10, 20, 30, 40]).expect("image");
+    image.set_pixel(3, 2, [250, 5, 90, 255]);
+    let tga = image.to_tga().expect("encode");
+    let decoded = Image::from_tga(&tga).expect("decode");
+    assert_eq!(decoded, image);
+}
+
