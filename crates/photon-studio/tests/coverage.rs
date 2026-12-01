@@ -178,3 +178,15 @@ fn selftest_runs_every_check() {
     assert_eq!(summary.get("total").and_then(Json::as_f64), Some(5.0));
 }
 
+// @@TEST unknown_routes_and_bad_json_are_typed
+#[test]
+fn unknown_routes_and_bad_json_are_typed() {
+    let state = StudioState::new();
+    let missing = state.handle(&get("/api/nope"));
+    assert_eq!(missing.status, 404);
+    let bad = state.handle(&post("/api/render", "{"));
+    assert_eq!(bad.status, 400);
+    assert!(body(&bad).get("error").and_then(Json::as_str).is_some());
+    let empty = state.handle(&post("/api/render", Vec::new()));
+    assert_eq!(empty.status, 400);
+}
