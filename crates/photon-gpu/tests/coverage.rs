@@ -54,3 +54,19 @@ fn executor_supports_call_and_ret() {
     assert_eq!(execution.output(0), Some(Vec4::splat(7.0)));
 }
 
+// @@TEST executor_enforces_the_step_limit
+#[test]
+fn executor_enforces_the_step_limit() {
+    let program = assemble(Stage::Vertex, "loop:\njmp loop\nend\n").expect("assemble");
+    let error = execute(
+        &program,
+        &Inputs::new(&[], &[]),
+        Limits {
+            max_steps: 50,
+            max_call_depth: 4,
+        },
+    )
+    .unwrap_err();
+    assert!(matches!(error, photon_gpu::ExecError::StepLimit(50)), "{error:?}");
+}
+
