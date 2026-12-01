@@ -123,3 +123,24 @@ fn render_reference_and_inspect_provenance() {
     assert_eq!(draw.get("program_name").and_then(Json::as_str), Some("studio"));
 }
 
+// @@TEST inspect_requires_a_frame_and_valid_coordinates
+#[test]
+fn inspect_requires_a_frame_and_valid_coordinates() {
+    let state = StudioState::new();
+    let early = state.handle(&post(
+        "/api/inspect",
+        Json::obj([("x", Json::Number(0.0)), ("y", Json::Number(0.0))]).stringify(),
+    ));
+    assert_eq!(early.status, 409);
+    render_red(&state);
+    let outside = state.handle(&post(
+        "/api/inspect",
+        Json::obj([("x", Json::Number(1000.0)), ("y", Json::Number(0.0))]).stringify(),
+    ));
+    assert_eq!(outside.status, 400);
+    assert_eq!(
+        body(&outside).get("ok").and_then(Json::as_bool),
+        Some(false)
+    );
+}
+
