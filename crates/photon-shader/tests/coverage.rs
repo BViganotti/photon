@@ -104,3 +104,20 @@ fn loops_break_and_continue_match_expected_values() {
     );
 }
 
+// @@TEST user_functions_are_inlined_before_codegen
+#[test]
+fn user_functions_are_inlined_before_codegen() {
+    let linked = link(
+        r#"
+        attribute vec3 a_position;
+        vec3 twice(vec3 value) { return value + value; }
+        void main() { gl_Position = vec4(twice(a_position), 1.0); }
+        "#,
+        "void main() { gl_FragColor = vec4(1.0); }",
+    )
+    .expect("link");
+    let isa = disassemble(&linked.vertex.program);
+    assert!(!isa.to_ascii_lowercase().contains("call"), "{isa}");
+    assert!(isa.to_ascii_lowercase().contains("add"), "{isa}");
+}
+
