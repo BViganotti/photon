@@ -79,3 +79,14 @@ fn three_obstacle_hits_end_the_run() {
     assert!(game.game_over);
 }
 
+// @@TEST particles_stay_bounded
+#[test]
+fn particles_stay_bounded() {
+    let mut game = fresh();
+    for _ in 0..600 {
+        game.step(Game::scripted_input(game.frame));
+    }
+    assert!(game.particles.len() <= 96, "{}", game.particles.len());
+    assert!(game.frame == 600);
+}
+
