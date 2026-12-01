@@ -31,8 +31,10 @@ rebinding from a hostile web page.
 - Compile & Render: links both stages, executes on the GPU and rasterizes.
 - Diagnostics with exact `line:column`.
 - ISA disassembly and linked layout (uniforms, attributes, samplers, varyings).
-- Pixel inspector: click a pixel to read RGBA, hex, depth, stencil and the
-  reference value if available.
+- Pixel inspector: click a pixel to read RGBA, hex, depth, stencil, the winning
+  draw/triangle/program and the reference value if available.
+
+![Pixel inspector](screenshots/studio-pixel.png)
 - Reference comparison: renders through `photon_scene::reference` (AST
   interpreter + f64 rasterizer) and reports differing pixels.
 - Draw-call trace: per-draw triangles, fragments, passes, discards, shader steps
