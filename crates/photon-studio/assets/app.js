@@ -304,6 +304,13 @@
     $("pixel-alpha").textContent = `${a} / 255`;
     $("pixel-depth").textContent = Number(pixel.depth).toFixed(6);
     $("pixel-stencil").textContent = String(pixel.stencil);
+    if (pixel.draw_call) {
+      const draw = pixel.draw_call;
+      $("pixel-draw").textContent =
+        `${draw.label || "draw"} #${draw.draw} · tri ${draw.triangle}/${draw.triangles} · ${draw.program_name}`;
+    } else {
+      $("pixel-draw").textContent = "not covered by a draw";
+    }
     if (pixel.reference) {
       $("pixel-reference").textContent =
         `${pixel.reference.hex} · d ${Number(pixel.reference.depth).toFixed(4)}`;

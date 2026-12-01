@@ -8,7 +8,7 @@ use std::time::Instant;
 use photon_gpu::asm::disassemble;
 use photon_image::Image;
 use photon_math::{Mat2, Mat3, Mat4, Vec3};
-use photon_raster::Framebuffer;
+use photon_raster::{Framebuffer, PixelRecord};
 use photon_scene::reference::{render_reference, ReferenceImage};
 use photon_scene::{
     Camera, DrawCall, DrawTrace, FilterMode, Mesh, Program, RenderReport, Scene, SceneError,
@@ -73,11 +73,13 @@ struct Session {
 }
 
 struct LabFrame {
+    scene: Scene,
     framebuffer: Framebuffer,
     report: RenderReport,
     trace: Vec<DrawTrace>,
     compile: CompileInfo,
     reference: Option<ReferenceImage>,
+    provenance: Vec<Option<PixelRecord>>,
     width: u32,
     height: u32,
 }
@@ -353,6 +355,48 @@ impl StudioState {
             .ok_or_else(|| ApiError::bad("pixel is outside the framebuffer"))?;
         let depth = frame.framebuffer.depth_at(x, y).unwrap_or(1.0);
         let stencil = frame.framebuffer.stencil_at(x, y).unwrap_or(0);
+        let record = frame
+            .provenance
+            .get(y as usize * frame.width as usize + x as usize)
+            .copied()
+            .flatten();
+        let draw_call = record.map(|record| {
+            let trace = frame.trace.get(record.draw as usize);
+            let mesh = trace.map(|row| row.mesh).unwrap_or(0);
+            let program = trace.map(|row| row.program).unwrap_or(0);
+            Json::obj([
+                ("draw", Json::Number(record.draw as f64)),
+                (
+                    "label",
+                    Json::str(trace.map(|row| row.label.clone()).unwrap_or_default()),
+                ),
+                ("mesh", Json::Number(mesh as f64)),
+                ("program", Json::Number(program as f64)),
+                (
+                    "program_name",
+                    Json::str(
+                        frame
+                            .scene
+                            .programs
+                            .get(program)
+                            .map(|program| program.name.clone())
+                            .unwrap_or_default(),
+                    ),
+                ),
+                ("triangle", Json::Number(record.triangle as f64)),
+                (
+                    "triangles",
+                    Json::Number(
+                        frame
+                            .scene
+                            .meshes
+                            .get(mesh)
+                            .map(|mesh| mesh.triangle_count())
+                            .unwrap_or(0) as f64,
+                    ),
+                ),
+            ])
+        });
         let reference = frame.reference.as_ref().and_then(|reference| {
             let color = reference.color_at(x, y)?;
             Some(Json::obj([
@@ -375,6 +419,7 @@ impl StudioState {
             ("hex", Json::str(hex_color(color))),
             ("depth", Json::Number(depth as f64)),
             ("stencil", Json::Number(stencil as f64)),
+            ("draw_call", draw_call.unwrap_or(Json::Null)),
             ("reference", reference.unwrap_or(Json::Null)),
             (
                 "note",
@@ -507,9 +552,12 @@ fn render_lab(
         DrawCall::new(mesh_index, program_index).with_label(format!("mesh:{mesh_name}")),
     );
     let mut framebuffer = Framebuffer::new(width, height)?;
-    let (report, trace) = scene
-        .render_with_trace(&mut framebuffer)
+    let result = scene
+        .render_with_provenance(&mut framebuffer)
         .map_err(|error| ApiError::internal(error.to_string()))?;
+    let report = result.report;
+    let trace = result.trace;
+    let provenance = result.provenance;
     let reference = if want_reference {
         Some(
             render_reference(&scene, &framebuffer)
@@ -519,11 +567,13 @@ fn render_lab(
         None
     };
     Ok(LabFrame {
+        scene,
         framebuffer,
         report,
         trace,
         compile,
         reference,
+        provenance,
         width,
         height,
     })
@@ -1034,6 +1084,10 @@ mod tests {
         let rgba = pixel.get("rgba").and_then(Json::as_array).unwrap();
         assert_eq!(rgba[0].as_f64(), Some(255.0));
         assert_eq!(rgba[1].as_f64(), Some(0.0));
+        let draw = pixel.get("draw_call").expect("provenance");
+        assert_eq!(draw.get("label").and_then(Json::as_str), Some("mesh:cube"));
+        assert_eq!(draw.get("program_name").and_then(Json::as_str), Some("studio"));
+        assert!(draw.get("triangle").and_then(Json::as_f64).unwrap() < 12.0);
     }
 
     #[test]

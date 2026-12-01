@@ -222,12 +222,18 @@ pixel center `(x+0.5, y+0.5)`. Requires a prior successful render (`409` if none
   "hex": "#ff0000ff",
   "depth": 0.985657,
   "stencil": 0,
+  "draw_call": {
+    "draw": 0, "label": "mesh:cube", "mesh": 0, "program": 0,
+    "program_name": "studio", "triangle": 7, "triangles": 12
+  },
   "reference": {"rgba": [255, 0, 0, 255], "hex": "#ff0000ff", "depth": 0.985657},
   "note": "coordinates are top-left origin, sample centers at +0.5"
 }
 ```
 
-`reference` is `null` unless the last render requested it.
+`draw_call` is the last draw/triangle that shaded the pixel, recorded by the
+rasterizer (not reconstructed from colors). It is `null` for a pixel that no
+draw covered. `reference` is `null` unless the last render requested it.
 
 ### `GET /api/game/frame`
 
