@@ -84,3 +84,23 @@ fn status_reports_defaults_and_limits() {
     assert!(value.get("features").and_then(Json::as_array).unwrap().len() >= 5);
 }
 
+// @@TEST compile_error_reports_exact_stage_line_and_column
+#[test]
+fn compile_error_reports_exact_stage_line_and_column() {
+    let state = StudioState::new();
+    let request = Json::obj([
+        ("vertex", Json::str(photon_studio::api::DEFAULT_VERTEX)),
+        (
+            "fragment",
+            Json::str("void main() {\n  gl_FragColor = vec4(missing_name);\n}"),
+        ),
+    ])
+    .stringify();
+    let value = body(&state.handle(&post("/api/compile", request)));
+    assert_eq!(value.get("ok").and_then(Json::as_bool), Some(false));
+    let error = &value.get("errors").and_then(Json::as_array).unwrap()[0];
+    assert_eq!(error.get("stage").and_then(Json::as_str), Some("fragment"));
+    assert_eq!(error.get("line").and_then(Json::as_f64), Some(2.0));
+    assert_eq!(error.get("column").and_then(Json::as_f64), Some(23.0));
+}
+
