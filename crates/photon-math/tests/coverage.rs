@@ -10,20 +10,15 @@ fn close4(a: Vec4, b: Vec4) -> bool {
     close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z) && close(a.w, b.w)
 }
 
-// @@TEST mat2_and_mat3_inverse_roundtrip
+// @@TEST mat4_transform_and_inverse
 #[test]
-fn mat2_and_mat3_inverse_roundtrip() {
-    let m2 = Mat2::from_rows([[2.0, 1.0], [1.0, 3.0]]);
-    let identity2 = m2.mul_mat2(m2.inverse());
-    assert!(close(identity2.to_rows()[0][0], 1.0));
-    assert!(close(identity2.to_rows()[0][1], 0.0));
-    let m3 = Mat3::from_rows([[2.0, 0.0, 1.0], [1.0, 3.0, 0.0], [0.0, 1.0, 4.0]]);
-    let identity3 = m3.mul_mat3(m3.inverse());
-    for row in 0..3 {
-        for column in 0..3 {
-            let expected = if row == column { 1.0 } else { 0.0 };
-            assert!(close(identity3.to_rows()[row][column], expected));
-        }
-    }
+fn mat4_transform_and_inverse() {
+    let model = Mat4::translation(Vec3::new(3.0, -2.0, 7.0))
+        * Mat4::rotation_y(0.7)
+        * Mat4::scale(Vec3::new(2.0, 2.0, 2.0));
+    let point = Vec4::new(1.0, 2.0, -1.0, 1.0);
+    let roundtrip = model.inverse().mul_vec4(model.mul_vec4(point));
+    assert!(close4(roundtrip, point), "{roundtrip:?}");
+    assert!(close(model.determinant(), 8.0), "{}", model.determinant());
 }
 
