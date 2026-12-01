@@ -23,3 +23,18 @@ fn zlib_roundtrips_empty_and_large_buffers() {
     }
 }
 
+// @@TEST png_roundtrips_rgba_with_odd_dimensions
+#[test]
+fn png_roundtrips_rgba_with_odd_dimensions() {
+    let mut image = Image::new(17, 9).expect("image");
+    for y in 0..9 {
+        for x in 0..17 {
+            image.set_pixel(x, y, [x as u8 * 13, y as u8 * 27, (x + y) as u8 * 9, 128 + (x % 3) as u8]);
+        }
+    }
+    let png = image.to_png();
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    let decoded = Image::from_png(&png).expect("decode");
+    assert_eq!(decoded, image);
+}
+
