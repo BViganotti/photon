@@ -15,7 +15,7 @@ pub mod showcase;
 pub mod texture;
 
 pub use camera::Camera;
-pub use command::{Command, CommandBuffer, DrawCall, DrawTrace, RenderReport, Scene};
+pub use command::{Command, CommandBuffer, DrawCall, DrawTrace, RenderReport, RenderResult, Scene};
 pub use mesh::{Mesh, MeshBuilder};
 pub use program::Program;
 pub use renderer::{DrawReport, Renderer};

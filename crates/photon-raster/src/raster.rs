@@ -6,7 +6,7 @@ use crate::clip::ScreenVertex;
 use crate::framebuffer::Framebuffer;
 use crate::{
     BlendMode, CullMode, Fragment, FragmentShader, FrontFace, PipelineState, StencilOp,
-    StencilState, SUBPIXEL_ONE, VARYING_SLOTS,
+    PixelRecord, StencilState, SUBPIXEL_ONE, VARYING_SLOTS,
 };
 
 /// Statistics accumulated over a draw or a set of draws.
@@ -112,6 +112,18 @@ pub fn rasterize_screen_triangle<F: FragmentShader>(
     triangle: &[ScreenVertex; 3],
     shader: &mut F,
     stats: &mut DrawStats,
+) {
+    rasterize_screen_triangle_with_provenance(framebuffer, state, triangle, shader, stats, None)
+}
+
+/// Scan-convert one triangle and record which draw/triangle shaded each pixel.
+pub fn rasterize_screen_triangle_with_provenance<F: FragmentShader>(
+    framebuffer: &mut Framebuffer,
+    state: &PipelineState,
+    triangle: &[ScreenVertex; 3],
+    shader: &mut F,
+    stats: &mut DrawStats,
+    mut provenance: Option<(&mut [Option<PixelRecord>], PixelRecord)>,
 ) {
     let mut vertices = *triangle;
     let fixed: [[i64; 2]; 3] = std::array::from_fn(|i| {
@@ -294,6 +306,12 @@ pub fn rasterize_screen_triangle<F: FragmentShader>(
             }
             *framebuffer.color_mut(pixel_x, pixel_y) = out;
             stats.fragments_passed += 1;
+            if let Some((records, record)) = provenance.as_mut() {
+                let index = pixel_y as usize * framebuffer.width() as usize + pixel_x as usize;
+                if let Some(slot) = records.get_mut(index) {
+                    *slot = Some(*record);
+                }
+            }
         }
     }
 }

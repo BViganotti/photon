@@ -16,7 +16,7 @@ pub mod reference;
 
 pub use clip::{clip_triangle, ClipTriangle, ScreenVertex};
 pub use framebuffer::{Framebuffer, Rect};
-pub use raster::{rasterize_screen_triangle, DrawStats};
+pub use raster::{rasterize_screen_triangle, rasterize_screen_triangle_with_provenance, DrawStats};
 pub use reference::{reference_coverage, reference_triangles, reference_triangles_into};
 
 use std::fmt;
@@ -33,6 +33,15 @@ pub const SUBPIXEL_ONE: i64 = 1 << SUBPIXEL_BITS;
 pub const MAX_DIMENSION: u32 = 4096;
 /// Maximum number of pixels in a framebuffer.
 pub const MAX_PIXELS: usize = 16 * 1024 * 1024;
+
+/// The draw and triangle that last shaded a pixel.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PixelRecord {
+    /// Draw index within the scene command stream.
+    pub draw: u32,
+    /// Triangle index within the draw.
+    pub triangle: u32,
+}
 
 /// A typed rasterizer error.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -375,7 +384,7 @@ pub fn draw<F: FragmentShader>(
         return Err(RasterError::BadIndex(indices.len() as u32));
     }
     let mut stats = DrawStats::default();
-    for triangle in indices.chunks_exact(3) {
+    for (triangle_index, triangle) in indices.chunks_exact(3).enumerate() {
         for &index in triangle {
             if index as usize >= vertices.len() {
                 return Err(RasterError::BadIndex(index));
@@ -386,7 +395,18 @@ pub fn draw<F: FragmentShader>(
             vertices[triangle[1] as usize],
             vertices[triangle[2] as usize],
         ];
-        submit_triangle(framebuffer, state, tri, shader, &mut stats);
+        submit_triangle(
+            framebuffer,
+            state,
+            tri,
+            shader,
+            &mut stats,
+            None,
+            PixelRecord {
+                draw: 0,
+                triangle: triangle_index as u32,
+            },
+        );
     }
     Ok(stats)
 }
@@ -398,18 +418,35 @@ pub fn draw_arrays<F: FragmentShader>(
     vertices: &[Vertex],
     shader: &mut F,
 ) -> Result<DrawStats, RasterError> {
+    draw_arrays_with_provenance(framebuffer, state, vertices, shader, None, 0)
+}
+
+/// Draw non-indexed triangles and record per-pixel provenance.
+pub fn draw_arrays_with_provenance<F: FragmentShader>(
+    framebuffer: &mut Framebuffer,
+    state: &PipelineState,
+    vertices: &[Vertex],
+    shader: &mut F,
+    mut provenance: Option<&mut [Option<PixelRecord>]>,
+    draw: u32,
+) -> Result<DrawStats, RasterError> {
     validate_state(framebuffer, state)?;
     if vertices.len() % 3 != 0 {
         return Err(RasterError::BadIndex(vertices.len() as u32));
     }
     let mut stats = DrawStats::default();
-    for triangle in vertices.chunks_exact(3) {
+    for (triangle_index, triangle) in vertices.chunks_exact(3).enumerate() {
         submit_triangle(
             framebuffer,
             state,
             [triangle[0], triangle[1], triangle[2]],
             shader,
             &mut stats,
+            provenance.as_deref_mut(),
+            PixelRecord {
+                draw,
+                triangle: triangle_index as u32,
+            },
         );
     }
     Ok(stats)
@@ -421,6 +458,8 @@ fn submit_triangle<F: FragmentShader>(
     triangle: [Vertex; 3],
     shader: &mut F,
     stats: &mut DrawStats,
+    mut provenance: Option<&mut [Option<PixelRecord>]>,
+    record: PixelRecord,
 ) {
     let clipped = clip_triangle(triangle);
     if clipped.count == 0 {
@@ -440,7 +479,10 @@ fn submit_triangle<F: FragmentShader>(
         }) {
             continue;
         }
-        rasterize_screen_triangle(framebuffer, state, &screen, shader, stats);
+        let trace = provenance
+            .as_deref_mut()
+            .map(|records| (records, record));
+        rasterize_screen_triangle_with_provenance(framebuffer, state, &screen, shader, stats, trace);
     }
 }
 

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use photon_raster::{DrawStats, Framebuffer, PipelineState};
+use photon_raster::{DrawStats, Framebuffer, PixelRecord, PipelineState};
 use photon_shader::Value;
 
 use crate::mesh::Mesh;
@@ -145,6 +145,17 @@ pub struct DrawTrace {
     pub report: DrawReport,
 }
 
+/// A rendered scene: aggregate report, draw trace and per-pixel provenance.
+#[derive(Clone, Debug)]
+pub struct RenderResult {
+    /// Aggregate statistics.
+    pub report: RenderReport,
+    /// Per-draw statistics in command order.
+    pub trace: Vec<DrawTrace>,
+    /// The last draw/triangle that shaded each pixel, row-major.
+    pub provenance: Vec<Option<PixelRecord>>,
+}
+
 /// Aggregated statistics for a rendered scene.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RenderReport {
@@ -275,10 +286,20 @@ impl Scene {
         &self,
         framebuffer: &mut Framebuffer,
     ) -> Result<(RenderReport, Vec<DrawTrace>), SceneError> {
+        let result = self.render_with_provenance(framebuffer)?;
+        Ok((result.report, result.trace))
+    }
+
+    /// Execute the command buffer and record per-pixel provenance.
+    pub fn render_with_provenance(
+        &self,
+        framebuffer: &mut Framebuffer,
+    ) -> Result<RenderResult, SceneError> {
         self.validate()?;
         let mut renderer = Renderer::new(self.limits);
         let mut report = RenderReport::default();
         let mut trace = Vec::new();
+        let mut provenance = vec![None; framebuffer.pixels()];
         let width = framebuffer.width();
         let height = framebuffer.height();
         for command in &self.commands.commands {
@@ -295,13 +316,16 @@ impl Scene {
                     if state.viewport.width == 0 || state.viewport.height == 0 {
                         state.viewport = photon_raster::Viewport::full(width, height);
                     }
-                    let draw = renderer.draw(
+                    let draw_index = trace.len() as u32;
+                    let draw = renderer.draw_with_provenance(
                         framebuffer,
                         program,
                         mesh,
                         &state,
                         &call.uniforms,
                         &call.textures,
+                        &mut provenance,
+                        draw_index,
                     )?;
                     report.add(draw);
                     trace.push(DrawTrace {
@@ -313,7 +337,11 @@ impl Scene {
                 }
             }
         }
-        Ok((report, trace))
+        Ok(RenderResult {
+            report,
+            trace,
+            provenance,
+        })
     }
 }
 
@@ -429,6 +457,39 @@ mod tests {
             scene.validate(),
             Err(SceneError::BadIndex { kind: "mesh", .. })
         ));
+    }
+
+    #[test]
+    fn provenance_records_the_winning_draw_and_triangle() {
+        let mut scene = Scene::new();
+        let mesh = scene.add_mesh(fullscreen_mesh());
+        let mut program = fullscreen_program();
+        program
+            .set_uniform("u_tint", Value::vec4(1.0, 1.0, 1.0, 1.0))
+            .unwrap();
+        let program_index = scene.add_program(program);
+        scene.clear([0, 0, 0, 255], 1.0, 0);
+        let mut state = PipelineState::for_framebuffer(16, 12);
+        state.depth.test = false;
+        scene.draw(
+            DrawCall::new(mesh, program_index)
+                .with_label("first")
+                .with_state(state),
+        );
+        scene.draw(
+            DrawCall::new(mesh, program_index)
+                .with_label("second")
+                .with_state(state),
+        );
+        let mut framebuffer = Framebuffer::new(16, 12).unwrap();
+        let result = scene.render_with_provenance(&mut framebuffer).unwrap();
+        assert_eq!(result.provenance.len(), 16 * 12);
+        assert_eq!(result.trace.len(), 2);
+        for record in &result.provenance {
+            let record = record.expect("fullscreen coverage");
+            assert_eq!(record.draw, 1, "the second draw won");
+            assert_eq!(record.triangle, 0);
+        }
     }
 
     #[test]

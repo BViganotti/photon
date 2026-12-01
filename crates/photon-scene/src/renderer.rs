@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use photon_gpu::{execute, Inputs, Limits, TextureSource};
 use photon_math::Vec4;
 use photon_raster::{
-    draw_arrays, DrawStats, Fragment, FragmentShader, Framebuffer, PipelineState, Vertex,
-    VARYING_SLOTS,
+    draw_arrays_with_provenance, DrawStats, Fragment, FragmentShader, Framebuffer, PixelRecord,
+    PipelineState, Vertex, VARYING_SLOTS,
 };
 use photon_shader::{StageProgram, Type, Value};
 
@@ -76,6 +76,46 @@ impl Renderer {
         uniforms: &BTreeMap<String, Value>,
         textures: &BTreeMap<String, Texture2D>,
     ) -> Result<DrawReport, SceneError> {
+        self.draw_inner(framebuffer, program, mesh, state, uniforms, textures, None, 0)
+    }
+
+    /// Draw a mesh and record per-pixel draw/triangle provenance.
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_with_provenance(
+        &mut self,
+        framebuffer: &mut Framebuffer,
+        program: &Program,
+        mesh: &Mesh,
+        state: &PipelineState,
+        uniforms: &BTreeMap<String, Value>,
+        textures: &BTreeMap<String, Texture2D>,
+        provenance: &mut [Option<PixelRecord>],
+        draw_index: u32,
+    ) -> Result<DrawReport, SceneError> {
+        self.draw_inner(
+            framebuffer,
+            program,
+            mesh,
+            state,
+            uniforms,
+            textures,
+            Some(provenance),
+            draw_index,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_inner(
+        &mut self,
+        framebuffer: &mut Framebuffer,
+        program: &Program,
+        mesh: &Mesh,
+        state: &PipelineState,
+        uniforms: &BTreeMap<String, Value>,
+        textures: &BTreeMap<String, Texture2D>,
+        provenance: Option<&mut [Option<PixelRecord>]>,
+        draw_index: u32,
+    ) -> Result<DrawReport, SceneError> {
         mesh.validate()?;
         let vertex_uniforms = build_uniforms(&program.linked.vertex, program, uniforms)?;
         let fragment_uniforms = build_uniforms(&program.linked.fragment, program, uniforms)?;
@@ -141,7 +181,14 @@ impl Renderer {
             steps: 0,
             samples: 0,
         };
-        let stats = draw_arrays(framebuffer, state, &vertices, &mut shader)?;
+        let stats = draw_arrays_with_provenance(
+            framebuffer,
+            state,
+            &vertices,
+            &mut shader,
+            provenance,
+            draw_index,
+        )?;
         if let Some((x, y, message)) = shader.error {
             return Err(SceneError::FragmentStage { x, y, message });
         }
