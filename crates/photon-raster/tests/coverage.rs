@@ -77,3 +77,30 @@ fn shared_diagonal_is_covered_exactly_once() {
     }
 }
 
+// @@TEST depth_less_rejects_equal_and_farther_fragments
+#[test]
+fn depth_less_rejects_equal_and_farther_fragments() {
+    let mut fb = Framebuffer::new(1, 1).unwrap();
+    let mut state = PipelineState::for_framebuffer(1, 1);
+    state.depth.test = true;
+    state.depth.write = true;
+    state.depth.func = CompareFunc::Less;
+    draw(&mut fb, &state, Vec4::new(1.0, 0.0, 0.0, 1.0));
+    let mut closer = [screen(-10.0, -10.0), screen(100.0, -10.0), screen(-10.0, 100.0)];
+    for vertex in &mut closer {
+        vertex.depth = 0.25;
+    }
+    let mut shader = Solid(Vec4::new(0.0, 1.0, 0.0, 1.0));
+    let mut stats = DrawStats::default();
+    rasterize_screen_triangle(&mut fb, &state, &closer, &mut shader, &mut stats);
+    assert_eq!(fb.color_at(0, 0), Some([0, 255, 0, 255]));
+    let mut farther = [screen(-10.0, -10.0), screen(100.0, -10.0), screen(-10.0, 100.0)];
+    for vertex in &mut farther {
+        vertex.depth = 0.75;
+    }
+    let mut blue = Solid(Vec4::new(0.0, 0.0, 1.0, 1.0));
+    rasterize_screen_triangle(&mut fb, &state, &farther, &mut blue, &mut stats);
+    assert_eq!(fb.color_at(0, 0), Some([0, 255, 0, 255]));
+    assert_eq!(fb.depth_at(0, 0), Some(0.25));
+}
+
