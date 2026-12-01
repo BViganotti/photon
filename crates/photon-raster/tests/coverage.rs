@@ -154,3 +154,15 @@ fn additive_and_multiply_blending() {
     assert_eq!(fb.color_at(0, 0), Some([48, 32, 0, 255]));
 }
 
+// @@TEST color_write_masks_preserve_other_channels
+#[test]
+fn color_write_masks_preserve_other_channels() {
+    let mut fb = Framebuffer::new(1, 1).unwrap();
+    fb.clear([10, 20, 30, 255], 1.0, 0);
+    let mut state = PipelineState::for_framebuffer(1, 1);
+    state.depth.test = false;
+    state.color_write = [true, false, false, true];
+    draw(&mut fb, &state, Vec4::new(0.5, 0.5, 0.5, 0.5));
+    assert_eq!(fb.color_at(0, 0), Some([128, 20, 30, 128]));
+}
+
