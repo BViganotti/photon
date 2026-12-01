@@ -34,3 +34,15 @@ fn varying_slots_follow_vertex_declaration_order() {
     assert_eq!(linked.varyings.len(), 3);
 }
 
+// @@TEST missing_output_reports_the_fragment_stage
+#[test]
+fn missing_output_reports_the_fragment_stage() {
+    let error = link(
+        "void main() { gl_Position = vec4(1.0); }",
+        "void main() { float x = 1.0; }",
+    )
+    .unwrap_err();
+    assert!(error.errors.iter().any(|error| error.stage == Stage::Fragment));
+    assert!(error.errors.iter().any(|error| error.message.contains("gl_FragColor")));
+}
+
