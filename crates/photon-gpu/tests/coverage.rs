@@ -70,3 +70,11 @@ fn executor_enforces_the_step_limit() {
     assert!(matches!(error, photon_gpu::ExecError::StepLimit(50)), "{error:?}");
 }
 
+// @@TEST missing_input_slot_is_a_typed_error
+#[test]
+fn missing_input_slot_is_a_typed_error() {
+    let program = assemble(Stage::Vertex, "ldin r0, 5\nend\n").expect("assemble");
+    let error = execute(&program, &Inputs::new(&[], &[]), Limits::default()).unwrap_err();
+    assert!(matches!(error, photon_gpu::ExecError::MissingInput(5)), "{error:?}");
+}
+
