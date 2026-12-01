@@ -110,3 +110,17 @@ fn reference_blending_matches_the_gpu() {
     assert!(reference.shaded > 100);
 }
 
+// @@TEST reference_rejects_stencil_instead_of_approximating
+#[test]
+fn reference_rejects_stencil_instead_of_approximating() {
+    let (mut scene, _) = showcase::scene(0).expect("scene");
+    for command in &mut scene.commands.commands {
+        if let Command::Draw(call) = command {
+            call.state.stencil.enabled = true;
+        }
+    }
+    let framebuffer = Framebuffer::new(WIDTH, HEIGHT).unwrap();
+    let error = render_reference(&scene, &framebuffer).unwrap_err();
+    assert!(matches!(error, SceneError::Unsupported(_)), "{error}");
+}
+
