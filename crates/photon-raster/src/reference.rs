@@ -314,7 +314,8 @@ pub fn reference_triangles_into<S: ReferenceShader>(
                     continue;
                 }
                 let index = y as usize * width as usize + x as usize;
-                if state.depth && depth > target.depth[index] {
+                // Match the hardware path's default `Less` compare: equal depths fail.
+                if state.depth && depth >= target.depth[index] {
                     continue;
                 }
                 let mut varyings = [[0.0f64; 4]; VARYING_SLOTS];
