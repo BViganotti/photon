@@ -56,3 +56,14 @@ fn json_nested_unicode_roundtrip() {
     assert_eq!(value.get("name").and_then(Json::as_str), Some("Photon é 🚀"));
 }
 
+// @@TEST json_rejects_malformed_and_deep_input
+#[test]
+fn json_rejects_malformed_and_deep_input() {
+    for source in ["", "{", "[1,]", "{} trailing", "01", "\"unterminated"] {
+        assert!(Json::parse(source).is_err(), "{source:?}");
+    }
+    assert!(Json::parse("1e999").is_err());
+    let deep = format!("{}{}", "[".repeat(80), "]".repeat(80));
+    assert!(Json::parse(&deep).is_err());
+}
+
