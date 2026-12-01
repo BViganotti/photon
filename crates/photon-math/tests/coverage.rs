@@ -10,15 +10,16 @@ fn close4(a: Vec4, b: Vec4) -> bool {
     close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z) && close(a.w, b.w)
 }
 
-// @@TEST mat4_transform_and_inverse
+// @@TEST look_at_places_target_at_center
 #[test]
-fn mat4_transform_and_inverse() {
-    let model = Mat4::translation(Vec3::new(3.0, -2.0, 7.0))
-        * Mat4::rotation_y(0.7)
-        * Mat4::scale(Vec3::new(2.0, 2.0, 2.0));
-    let point = Vec4::new(1.0, 2.0, -1.0, 1.0);
-    let roundtrip = model.inverse().mul_vec4(model.mul_vec4(point));
-    assert!(close4(roundtrip, point), "{roundtrip:?}");
-    assert!(close(model.determinant(), 8.0), "{}", model.determinant());
+fn look_at_places_target_at_center() {
+    let camera = Mat4::look_at(
+        Vec3::new(4.0, 1.0, 3.0),
+        Vec3::new(0.5, -0.5, 0.0),
+        Vec3::new(0.0, 1.0, 0.0),
+    );
+    let view = camera.mul_vec4(Vec4::new(0.5, -0.5, 0.0, 1.0));
+    assert!(close(view.x, 0.0) && close(view.y, 0.0), "{view:?}");
+    assert!(view.z < 0.0, "{view:?}");
 }
 
