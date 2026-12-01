@@ -39,3 +39,18 @@ fn executor_follows_conditional_branches() {
     assert_eq!(out, Vec4::splat(5.0));
 }
 
+// @@TEST executor_supports_call_and_ret
+#[test]
+fn executor_supports_call_and_ret() {
+    let execution = run(
+        "call make\n\
+         stout 0, r0\n\
+         end\n\
+         make:\n\
+         ldi r0, 3.5\n\
+         add r0, r0, r0\n\
+         ret\n",
+    );
+    assert_eq!(execution.output(0), Some(Vec4::splat(7.0)));
+}
+
