@@ -24,6 +24,8 @@ pub struct DrawCall {
     pub uniforms: BTreeMap<String, Value>,
     /// Texture overrides for this draw.
     pub textures: BTreeMap<String, Texture2D>,
+    /// Human-readable label shown in draw-call traces.
+    pub label: String,
 }
 
 impl DrawCall {
@@ -35,7 +37,14 @@ impl DrawCall {
             state: PipelineState::default(),
             uniforms: BTreeMap::new(),
             textures: BTreeMap::new(),
+            label: String::new(),
         }
+    }
+
+    /// Set the trace label for this draw.
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.label = label.into();
+        self
     }
 
     /// Replace the pipeline state.
@@ -121,6 +130,19 @@ impl CommandBuffer {
     pub fn is_empty(&self) -> bool {
         self.commands.is_empty()
     }
+}
+
+/// One row of a draw-call trace.
+#[derive(Clone, Debug)]
+pub struct DrawTrace {
+    /// Label copied from the draw call.
+    pub label: String,
+    /// Mesh index.
+    pub mesh: usize,
+    /// Program index.
+    pub program: usize,
+    /// Statistics for this draw.
+    pub report: DrawReport,
 }
 
 /// Aggregated statistics for a rendered scene.
@@ -245,9 +267,18 @@ impl Scene {
 
     /// Execute the command buffer into a framebuffer.
     pub fn render(&self, framebuffer: &mut Framebuffer) -> Result<RenderReport, SceneError> {
+        self.render_with_trace(framebuffer).map(|(report, _)| report)
+    }
+
+    /// Execute the command buffer and return a per-draw trace.
+    pub fn render_with_trace(
+        &self,
+        framebuffer: &mut Framebuffer,
+    ) -> Result<(RenderReport, Vec<DrawTrace>), SceneError> {
         self.validate()?;
         let mut renderer = Renderer::new(self.limits);
         let mut report = RenderReport::default();
+        let mut trace = Vec::new();
         let width = framebuffer.width();
         let height = framebuffer.height();
         for command in &self.commands.commands {
@@ -273,10 +304,16 @@ impl Scene {
                         &call.textures,
                     )?;
                     report.add(draw);
+                    trace.push(DrawTrace {
+                        label: call.label.clone(),
+                        mesh: call.mesh,
+                        program: call.program,
+                        report: draw,
+                    });
                 }
             }
         }
-        Ok(report)
+        Ok((report, trace))
     }
 }
 
