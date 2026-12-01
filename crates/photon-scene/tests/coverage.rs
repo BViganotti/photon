@@ -80,3 +80,16 @@ fn camera_target_projects_to_the_center() {
     assert!(other.y > clip.y, "translation should move up in NDC");
 }
 
+// @@TEST showcase_render_is_deterministic
+#[test]
+fn showcase_render_is_deterministic() {
+    let (scene, _) = showcase::scene(7).expect("scene");
+    let mut first = Framebuffer::new(WIDTH, HEIGHT).unwrap();
+    let mut second = Framebuffer::new(WIDTH, HEIGHT).unwrap();
+    let a = scene.render(&mut first).unwrap();
+    let b = scene.render(&mut second).unwrap();
+    assert_eq!(a, b);
+    assert_eq!(first.color_hash(), second.color_hash());
+    assert!(a.stats.fragments > 100);
+}
+
