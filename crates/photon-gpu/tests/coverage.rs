@@ -120,3 +120,16 @@ fn texture_instructions_call_the_bound_source() {
     assert_eq!(execution.texture_samples, 1);
 }
 
+// @@TEST deterministic_math_matches_std_within_tolerance
+#[test]
+fn deterministic_math_matches_std_within_tolerance() {
+    for value in [-2.5f32, -0.5, 0.0, 0.25, 1.0, 3.0] {
+        assert!((mathfn::sin(value) - value.sin()).abs() < 2e-4, "sin {value}");
+        assert!((mathfn::cos(value) - value.cos()).abs() < 2e-4, "cos {value}");
+        assert!((mathfn::exp2(value) - value.exp2()).abs() < 2e-4, "exp2 {value}");
+    }
+    assert!((mathfn::log2(8.0) - 3.0).abs() < 1e-3);
+    assert!((mathfn::pow(2.0, 5.0) - 32.0).abs() < 1e-2);
+    assert_eq!(mathfn::sin(0.0), 0.0);
+    assert_eq!(mathfn::cos(0.0), 1.0);
+}
