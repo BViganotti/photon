@@ -92,3 +92,31 @@ fn write_masks_and_swizzles_are_independent() {
     assert_eq!(execution.output(0), Some(Vec4::new(1.0, 1.0, 0.0, 0.0)));
 }
 
+// @@TEST texture_instructions_call_the_bound_source
+#[test]
+fn texture_instructions_call_the_bound_source() {
+    struct Echo;
+    impl TextureSource for Echo {
+        fn sample(&self, sampler: u16, u: f32, v: f32, lod: Option<f32>) -> [f32; 4] {
+            assert_eq!(sampler, 0);
+            assert_eq!(lod, None);
+            [u, v, 0.5, 1.0]
+        }
+    }
+    let program = assemble(Stage::Vertex, "ldin r0, 0\ntex r1, r0, t0\nstout 0, r1\nend\n")
+        .expect("assemble");
+    let values = [Vec4::new(0.25, 0.75, 0.0, 0.0)];
+    let execution = execute(
+        &program,
+        &Inputs {
+            values: &values,
+            uniforms: &[],
+            textures: &Echo,
+        },
+        Limits::default(),
+    )
+    .expect("execute");
+    assert_eq!(execution.output(0), Some(Vec4::new(0.25, 0.75, 0.5, 1.0)));
+    assert_eq!(execution.texture_samples, 1);
+}
+
