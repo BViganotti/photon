@@ -164,3 +164,17 @@ fn game_reset_validates_and_resizes() {
     assert_eq!(game.get("hull").and_then(Json::as_f64), Some(3.0));
 }
 
+// @@TEST selftest_runs_every_check
+#[test]
+fn selftest_runs_every_check() {
+    let state = StudioState::new();
+    let value = body(&state.handle(&post("/api/selftest", Vec::new())));
+    assert_eq!(value.get("ok").and_then(Json::as_bool), Some(true));
+    let checks = value.get("checks").and_then(Json::as_array).unwrap();
+    assert_eq!(checks.len(), 5);
+    assert!(checks.iter().all(|check| check.get("ok").and_then(Json::as_bool) == Some(true)));
+    let summary = value.get("summary").unwrap();
+    assert_eq!(summary.get("failed").and_then(Json::as_f64), Some(0.0));
+    assert_eq!(summary.get("total").and_then(Json::as_f64), Some(5.0));
+}
+
