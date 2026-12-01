@@ -10,16 +10,13 @@ fn close4(a: Vec4, b: Vec4) -> bool {
     close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z) && close(a.w, b.w)
 }
 
-// @@TEST look_at_places_target_at_center
+// @@TEST perspective_maps_near_to_far
 #[test]
-fn look_at_places_target_at_center() {
-    let camera = Mat4::look_at(
-        Vec3::new(4.0, 1.0, 3.0),
-        Vec3::new(0.5, -0.5, 0.0),
-        Vec3::new(0.0, 1.0, 0.0),
-    );
-    let view = camera.mul_vec4(Vec4::new(0.5, -0.5, 0.0, 1.0));
-    assert!(close(view.x, 0.0) && close(view.y, 0.0), "{view:?}");
-    assert!(view.z < 0.0, "{view:?}");
+fn perspective_maps_near_to_far() {
+    let projection = Mat4::perspective(60.0f32.to_radians(), 1.5, 0.1, 100.0);
+    let near = projection.mul_vec4(Vec4::new(0.0, 0.0, -0.1, 1.0));
+    let far = projection.mul_vec4(Vec4::new(0.0, 0.0, -100.0, 1.0));
+    assert!(close(near.perspective_divide().z, -1.0), "{near:?}");
+    assert!(close(far.perspective_divide().z, 1.0), "{far:?}");
 }
 
