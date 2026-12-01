@@ -93,3 +93,20 @@ fn showcase_render_is_deterministic() {
     assert!(a.stats.fragments > 100);
 }
 
+// @@TEST reference_blending_matches_the_gpu
+#[test]
+fn reference_blending_matches_the_gpu() {
+    let (scene, _) = showcase::scene(0).expect("blended scene");
+    let mut framebuffer = Framebuffer::new(WIDTH, HEIGHT).unwrap();
+    scene.render(&mut framebuffer).unwrap();
+    let reference = render_reference(&scene, &framebuffer).expect("reference");
+    let difference = reference.difference(&framebuffer, 1);
+    assert!(
+        difference.different <= 2,
+        "{} pixels differ (max {})",
+        difference.different,
+        difference.max_channel
+    );
+    assert!(reference.shaded > 100);
+}
+
