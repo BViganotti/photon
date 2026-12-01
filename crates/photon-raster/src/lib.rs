@@ -386,26 +386,62 @@ pub fn draw<F: FragmentShader>(
             vertices[triangle[1] as usize],
             vertices[triangle[2] as usize],
         ];
-        let clipped = clip_triangle(tri);
-        if clipped.count == 0 {
-            stats.triangles_clipped += 1;
-            continue;
-        }
-        stats.triangles_submitted += 1;
-        // Fan-triangulate the clipped polygon.
-        for i in 1..clipped.count.saturating_sub(1) {
-            let screen = [
-                ScreenVertex::from_clip(&clipped.vertices[0], state.viewport),
-                ScreenVertex::from_clip(&clipped.vertices[i], state.viewport),
-                ScreenVertex::from_clip(&clipped.vertices[i + 1], state.viewport),
-            ];
-            if screen.iter().any(|v| v.inv_w <= 0.0 || !v.position.x.is_finite() || !v.position.y.is_finite()) {
-                continue;
-            }
-            rasterize_screen_triangle(framebuffer, state, &screen, shader, &mut stats);
-        }
+        submit_triangle(framebuffer, state, tri, shader, &mut stats);
     }
     Ok(stats)
+}
+
+/// Draw non-indexed triangles through the fixed-function pipeline.
+pub fn draw_arrays<F: FragmentShader>(
+    framebuffer: &mut Framebuffer,
+    state: &PipelineState,
+    vertices: &[Vertex],
+    shader: &mut F,
+) -> Result<DrawStats, RasterError> {
+    validate_state(framebuffer, state)?;
+    if vertices.len() % 3 != 0 {
+        return Err(RasterError::BadIndex(vertices.len() as u32));
+    }
+    let mut stats = DrawStats::default();
+    for triangle in vertices.chunks_exact(3) {
+        submit_triangle(
+            framebuffer,
+            state,
+            [triangle[0], triangle[1], triangle[2]],
+            shader,
+            &mut stats,
+        );
+    }
+    Ok(stats)
+}
+
+fn submit_triangle<F: FragmentShader>(
+    framebuffer: &mut Framebuffer,
+    state: &PipelineState,
+    triangle: [Vertex; 3],
+    shader: &mut F,
+    stats: &mut DrawStats,
+) {
+    let clipped = clip_triangle(triangle);
+    if clipped.count == 0 {
+        stats.triangles_clipped += 1;
+        return;
+    }
+    stats.triangles_submitted += 1;
+    // Fan-triangulate the clipped polygon.
+    for i in 1..clipped.count.saturating_sub(1) {
+        let screen = [
+            ScreenVertex::from_clip(&clipped.vertices[0], state.viewport),
+            ScreenVertex::from_clip(&clipped.vertices[i], state.viewport),
+            ScreenVertex::from_clip(&clipped.vertices[i + 1], state.viewport),
+        ];
+        if screen.iter().any(|v| {
+            v.inv_w <= 0.0 || !v.position.x.is_finite() || !v.position.y.is_finite()
+        }) {
+            continue;
+        }
+        rasterize_screen_triangle(framebuffer, state, &screen, shader, stats);
+    }
 }
 
 fn validate_state(framebuffer: &Framebuffer, state: &PipelineState) -> Result<(), RasterError> {
