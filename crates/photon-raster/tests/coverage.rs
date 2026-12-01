@@ -193,3 +193,20 @@ fn scissor_and_viewport_clip_the_fill() {
     }
 }
 
+// @@TEST culling_uses_the_screen_space_winding
+#[test]
+fn culling_uses_the_screen_space_winding() {
+    let mut fb = Framebuffer::new(8, 8).unwrap();
+    let mut state = PipelineState::for_framebuffer(8, 8);
+    state.depth.test = false;
+    state.front_face = FrontFace::Ccw;
+    let triangle = [screen(0.0, 0.0), screen(8.0, 0.0), screen(0.0, 8.0)];
+    let mut shader = Solid(Vec4::ONE);
+    let mut stats = DrawStats::default();
+    state.cull = CullMode::Back;
+    rasterize_screen_triangle(&mut fb, &state, &triangle, &mut shader, &mut stats);
+    assert_eq!(stats.fragments, 0, "positive screen area is back-facing for CCW");
+    state.cull = CullMode::Front;
+    rasterize_screen_triangle(&mut fb, &state, &triangle, &mut shader, &mut stats);
+    assert_eq!(stats.fragments, 28);
+}
