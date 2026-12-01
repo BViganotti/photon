@@ -38,3 +38,21 @@ fn restart_returns_to_a_fresh_run() {
     assert_eq!(game.entities.len(), 6, "prewarmed entities are restored");
 }
 
+// @@TEST scripted_input_exercises_both_directions_and_boost
+#[test]
+fn scripted_input_exercises_both_directions_and_boost() {
+    let mut left = false;
+    let mut right = false;
+    let mut boost = false;
+    for frame in 0..600 {
+        let input = Game::scripted_input(frame);
+        left |= input.steer < 0.0;
+        right |= input.steer > 0.0;
+        boost |= input.boost;
+    }
+    assert!(left && right, "the script must steer both ways");
+    assert!(boost, "the script must boost");
+    let idle = Game::scripted_input(600 * 2);
+    assert_eq!(idle.steer, 0.0);
+}
+
