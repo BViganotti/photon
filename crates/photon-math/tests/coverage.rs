@@ -10,15 +10,14 @@ fn close4(a: Vec4, b: Vec4) -> bool {
     close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z) && close(a.w, b.w)
 }
 
-// @@TEST vec2_arithmetic_and_interpolation
+// @@TEST vec3_cross_and_reflect
 #[test]
-fn vec2_arithmetic_and_interpolation() {
-    let a = Vec2::new(3.0, 4.0);
-    assert!(close(a.length(), 5.0));
-    assert_eq!(a.normalize(), Vec2::new(0.6, 0.8));
-    assert_eq!(Vec2::new(1.0, 5.0).min(Vec2::new(3.0, 2.0)), Vec2::new(1.0, 2.0));
-    assert_eq!(Vec2::new(1.0, 5.0).max(Vec2::new(3.0, 2.0)), Vec2::new(3.0, 5.0));
-    assert_eq!(Vec2::new(0.0, 10.0).lerp(Vec2::new(10.0, 0.0), 0.25), Vec2::new(2.5, 7.5));
-    assert_eq!(Vec2::new(1.0, 2.0).extend(3.0), Vec3::new(1.0, 2.0, 3.0));
+fn vec3_cross_and_reflect() {
+    assert_eq!(Vec3::X.cross(Vec3::Y), Vec3::Z);
+    assert_eq!(Vec3::Y.cross(Vec3::Z), Vec3::X);
+    let incident = Vec3::new(1.0, -1.0, 0.0);
+    let reflected = incident.reflect(Vec3::Y);
+    assert!(close(reflected.x, 1.0) && close(reflected.y, 1.0), "{reflected:?}");
+    assert!(close(Vec3::new(2.0, 0.0, 0.0).normalize().length(), 1.0));
 }
 
