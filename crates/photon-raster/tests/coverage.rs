@@ -104,3 +104,26 @@ fn depth_less_rejects_equal_and_farther_fragments() {
     assert_eq!(fb.depth_at(0, 0), Some(0.25));
 }
 
+// @@TEST stencil_replace_then_compare
+#[test]
+fn stencil_replace_then_compare() {
+    let mut fb = Framebuffer::new(1, 1).unwrap();
+    let mut state = PipelineState::for_framebuffer(1, 1);
+    state.depth.test = false;
+    state.stencil.enabled = true;
+    state.stencil.func = CompareFunc::Always;
+    state.stencil.reference = 2;
+    state.stencil.pass = StencilOp::Replace;
+    draw(&mut fb, &state, Vec4::new(0.2, 0.2, 0.2, 1.0));
+    assert_eq!(fb.stencil_at(0, 0), Some(2));
+    state.stencil.func = CompareFunc::Equal;
+    state.stencil.pass = StencilOp::IncrementWrap;
+    draw(&mut fb, &state, Vec4::new(0.8, 0.1, 0.1, 1.0));
+    assert_eq!(fb.stencil_at(0, 0), Some(3));
+    assert_eq!(fb.color_at(0, 0), Some([204, 26, 26, 255]));
+    state.stencil.reference = 9;
+    state.stencil.pass = StencilOp::Keep;
+    draw(&mut fb, &state, Vec4::new(0.0, 1.0, 0.0, 1.0));
+    assert_eq!(fb.color_at(0, 0), Some([204, 26, 26, 255]));
+}
+
