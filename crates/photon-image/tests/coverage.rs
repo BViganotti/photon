@@ -84,3 +84,15 @@ fn malformed_tga_is_rejected() {
     assert!(Image::from_tga(&tga).is_err());
 }
 
+// @@TEST raw_rgba_length_is_validated
+#[test]
+fn raw_rgba_length_is_validated() {
+    assert!(matches!(
+        Image::from_rgba(2, 2, vec![0; 15]),
+        Err(ImageError::BadDimensions)
+    ));
+    assert!(matches!(Image::new(0, 4), Err(ImageError::BadDimensions)));
+    let image = Image::from_rgba(1, 1, vec![1, 2, 3, 4]).expect("valid");
+    assert_eq!(image.rgba(), &[1, 2, 3, 4]);
+    assert_eq!(image.pixels(), 1);
+}
