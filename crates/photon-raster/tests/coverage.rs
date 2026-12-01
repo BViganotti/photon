@@ -56,3 +56,24 @@ fn clip_keeps_inside_and_rejects_outside_triangles() {
     assert!(clipped.count >= 3, "{}", clipped.count);
 }
 
+// @@TEST shared_diagonal_is_covered_exactly_once
+#[test]
+fn shared_diagonal_is_covered_exactly_once() {
+    let mut fb = Framebuffer::new(8, 8).unwrap();
+    let state = PipelineState::for_framebuffer(8, 8);
+    let mut shader = Solid(Vec4::ONE);
+    let mut stats = DrawStats::default();
+    let a = screen(0.0, 0.0);
+    let b = screen(8.0, 0.0);
+    let c = screen(0.0, 8.0);
+    let d = screen(8.0, 8.0);
+    rasterize_screen_triangle(&mut fb, &state, &[a, b, c], &mut shader, &mut stats);
+    rasterize_screen_triangle(&mut fb, &state, &[b, d, c], &mut shader, &mut stats);
+    assert_eq!(stats.fragments, 64);
+    for y in 0..8 {
+        for x in 0..8 {
+            assert_eq!(fb.color_at(x, y).map(|color| color[3]), Some(255), "{x},{y}");
+        }
+    }
+}
+
