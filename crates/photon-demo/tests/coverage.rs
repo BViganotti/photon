@@ -56,3 +56,26 @@ fn scripted_input_exercises_both_directions_and_boost() {
     assert_eq!(idle.steer, 0.0);
 }
 
+// @@TEST three_obstacle_hits_end_the_run
+#[test]
+fn three_obstacle_hits_end_the_run() {
+    let mut game = fresh();
+    game.entities.clear();
+    game.particles.clear();
+    for hit in 0..3 {
+        game.invulnerable = 0.0;
+        game.entities.push(photon_demo::Entity {
+            kind: photon_demo::EntityKind::Obstacle,
+            x: game.ship_x,
+            y: game.ship_y,
+            z: 0.45,
+            phase: 0.0,
+            alive: true,
+        });
+        game.step(Input::default());
+        assert_eq!(game.hits, hit + 1);
+    }
+    assert_eq!(game.hull, 0);
+    assert!(game.game_over);
+}
+
