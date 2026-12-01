@@ -103,3 +103,17 @@ fn hud_is_the_last_draw_in_a_rendered_frame() {
     assert!(report.stats.fragments > 10_000);
 }
 
+// @@TEST state_hashes_repeat_and_change_with_input
+#[test]
+fn state_hashes_repeat_and_change_with_input() {
+    let mut a = fresh();
+    let mut b = fresh();
+    assert_eq!(a.state_hash(), b.state_hash());
+    a.step(Input::steer(0.5));
+    b.step(Input::steer(0.5));
+    assert_eq!(a.state_hash(), b.state_hash());
+    assert_ne!(a.state_hash(), fresh().state_hash());
+    a.step(Input::steer(-0.5));
+    b.step(Input::steer(0.5));
+    assert_ne!(a.state_hash(), b.state_hash());
+}
