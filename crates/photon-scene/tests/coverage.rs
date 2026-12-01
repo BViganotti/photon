@@ -124,3 +124,20 @@ fn reference_rejects_stencil_instead_of_approximating() {
     assert!(matches!(error, SceneError::Unsupported(_)), "{error}");
 }
 
+// @@TEST provenance_identifies_the_showcase_draw
+#[test]
+fn provenance_identifies_the_showcase_draw() {
+    let (scene, _) = showcase::scene(4).expect("scene");
+    let mut framebuffer = Framebuffer::new(WIDTH, HEIGHT).unwrap();
+    let result = scene.render_with_provenance(&mut framebuffer).unwrap();
+    assert_eq!(result.provenance.len(), (WIDTH * HEIGHT) as usize);
+    let record = result
+        .provenance
+        .iter()
+        .flatten()
+        .next()
+        .expect("some covered pixel");
+    assert_eq!(record.draw, 0);
+    assert_eq!(result.trace.len(), 1);
+    assert!(record.triangle < result.trace[0].report.stats.triangles_submitted as u32);
+}
