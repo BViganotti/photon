@@ -45,3 +45,18 @@ fn texture_mips_and_wrap_modes() {
     );
 }
 
+// @@TEST mesh_generators_and_default_attributes
+#[test]
+fn mesh_generators_and_default_attributes() {
+    assert_eq!(Mesh::plane(2.0, 2.0, 2, 2).unwrap().triangle_count(), 8);
+    assert_eq!(Mesh::cube(2.0).unwrap().triangle_count(), 12);
+    assert_eq!(Mesh::sphere(1.0, 8, 4).unwrap().triangle_count(), 64);
+    assert_eq!(Mesh::cone(1.0, 2.0, 8).unwrap().triangle_count(), 16);
+    assert_eq!(Mesh::torus(1.0, 0.25, 8, 4).unwrap().triangle_count(), 64);
+    let mesh = Mesh::default();
+    assert_eq!(mesh.normal(0), Vec3::Y);
+    assert_eq!(mesh.uv(0), photon_math::Vec2::ZERO);
+    assert_eq!(mesh.color(0), photon_math::Vec4::ONE);
+    assert_eq!(mesh.position(0), Vec3::ZERO);
+}
+
