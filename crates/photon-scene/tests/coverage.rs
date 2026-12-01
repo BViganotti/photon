@@ -60,3 +60,23 @@ fn mesh_generators_and_default_attributes() {
     assert_eq!(mesh.position(0), Vec3::ZERO);
 }
 
+// @@TEST camera_target_projects_to_the_center
+#[test]
+fn camera_target_projects_to_the_center() {
+    let camera = Camera::new(
+        Vec3::new(2.0, 1.5, 5.0),
+        Vec3::new(-1.0, 0.0, -2.0),
+        50.0f32.to_radians(),
+        0.1,
+        100.0,
+    );
+    let clip = camera
+        .view_projection(1.7)
+        .mul_vec4(photon_math::Vec4::new(-1.0, 0.0, -2.0, 1.0));
+    let ndc = clip.perspective_divide();
+    assert!(ndc.x.abs() < 1e-4 && ndc.y.abs() < 1e-4, "{ndc:?}");
+    let moved = camera.mvp(Mat4::translation(Vec3::new(0.0, 1.0, 0.0)), 1.7);
+    let other = moved.mul_vec4(photon_math::Vec4::new(-1.0, 0.0, -2.0, 1.0));
+    assert!(other.y > clip.y, "translation should move up in NDC");
+}
+
