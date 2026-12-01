@@ -21,3 +21,21 @@ fn assembled_program_roundtrips_through_disassembly() {
     assert_eq!(program.instructions.len(), rebuilt.instructions.len());
 }
 
+// @@TEST executor_follows_conditional_branches
+#[test]
+fn executor_follows_conditional_branches() {
+    let execution = run(
+        "ldi r0, 1.0\n\
+         jz r0, skip\n\
+         ldi r1, 5.0\n\
+         jmp done\n\
+         skip:\n\
+         ldi r1, 7.0\n\
+         done:\n\
+         stout 0, r1\n\
+         end\n",
+    );
+    let out = execution.output(0).expect("output");
+    assert_eq!(out, Vec4::splat(5.0));
+}
+
