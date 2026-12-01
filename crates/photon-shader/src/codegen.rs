@@ -260,6 +260,14 @@ impl<'a> Gen<'a> {
         let regs = self
             .alloc_n(count)
             .ok_or_else(|| self.err(span, "out of GPU registers for local variables"))?;
+        // Registers are recycled between scopes; zero them so every declared
+        // local has deterministic contents even without an initializer.
+        for &reg in regs.iter().take(count) {
+            self.emit(
+                Instr::new(Op::Ldi).dst(reg, MASK_ALL).lit(Lit::Imm(0.0)),
+                span,
+            )?;
+        }
         let binding = Binding::new(ty, regs, count as u8);
         let scope = self.scopes.last_mut().expect("scope");
         scope.vars.insert(name.to_string(), binding);
@@ -2384,6 +2392,28 @@ mod tests {
         assert!((color.y - 0.8).abs() < 1e-5);
         assert_eq!(color.z, 2.0);
         assert_eq!(color.w, 0.0);
+    }
+
+    #[test]
+    fn uninitialized_locals_are_deterministic_zero() {
+        let src = r#"
+            void main() {
+                float x;
+                vec4 c;
+                {
+                    vec3 reused;
+                    reused = vec3(9.0);
+                    x = reused.x;
+                }
+                gl_FragColor = c + vec4(x);
+            }
+        "#;
+        let (_, _, program) = build(Stage::Fragment, src);
+        let values = vec![Vec4::ZERO; 16];
+        let out = run(&program, &values, &[], &NoTextures);
+        assert_eq!(out.output(0), Some(Vec4::new(9.0, 9.0, 9.0, 9.0)));
+        let out2 = run(&program, &values, &[], &NoTextures);
+        assert_eq!(out.output(0), out2.output(0));
     }
 
     #[test]
