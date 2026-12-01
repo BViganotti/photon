@@ -11,3 +11,15 @@ fn crc_and_adler_match_known_vectors() {
     assert_eq!(crc::adler32(b""), 1);
 }
 
+// @@TEST zlib_roundtrips_empty_and_large_buffers
+#[test]
+fn zlib_roundtrips_empty_and_large_buffers() {
+    for length in [0usize, 1, 7, 255, 65_537, 100_000] {
+        let data: Vec<u8> = (0..length).map(|index| (index * 31 + 7) as u8).collect();
+        let compressed = zlib::compress(&data);
+        assert!(!compressed.is_empty());
+        let decoded = zlib::decompress(&compressed, data.len().max(1)).expect("decompress");
+        assert_eq!(decoded, data, "length {length}");
+    }
+}
+
