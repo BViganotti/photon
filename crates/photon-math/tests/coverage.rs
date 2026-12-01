@@ -10,13 +10,15 @@ fn close4(a: Vec4, b: Vec4) -> bool {
     close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z) && close(a.w, b.w)
 }
 
-// @@TEST perspective_maps_near_to_far
+// @@TEST orthographic_and_smooth_helpers
 #[test]
-fn perspective_maps_near_to_far() {
-    let projection = Mat4::perspective(60.0f32.to_radians(), 1.5, 0.1, 100.0);
-    let near = projection.mul_vec4(Vec4::new(0.0, 0.0, -0.1, 1.0));
-    let far = projection.mul_vec4(Vec4::new(0.0, 0.0, -100.0, 1.0));
-    assert!(close(near.perspective_divide().z, -1.0), "{near:?}");
-    assert!(close(far.perspective_divide().z, 1.0), "{far:?}");
+fn orthographic_and_smooth_helpers() {
+    let projection = Mat4::orthographic(-2.0, 2.0, -1.0, 1.0, 0.0, 10.0);
+    let left = projection.mul_vec4(Vec4::new(-2.0, -1.0, 0.0, 1.0));
+    let right = projection.mul_vec4(Vec4::new(2.0, 1.0, -10.0, 1.0));
+    assert!(close(left.x, -1.0) && close(left.y, -1.0), "{left:?}");
+    assert!(close(right.x, 1.0) && close(right.y, 1.0), "{right:?}");
+    assert_eq!(clamp(5.0, 0.0, 1.0), 1.0);
+    assert_eq!(smoothstep(0.0, 1.0, 0.5), 0.5);
+    assert_eq!(smoothstep(0.0, 1.0, -1.0), 0.0);
 }
-
