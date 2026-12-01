@@ -144,3 +144,23 @@ fn inspect_requires_a_frame_and_valid_coordinates() {
     );
 }
 
+// @@TEST game_reset_validates_and_resizes
+#[test]
+fn game_reset_validates_and_resizes() {
+    let state = StudioState::new();
+    let invalid = state.handle(&post(
+        "/api/game/reset",
+        Json::obj([("width", Json::Number(10.0)), ("height", Json::Number(10.0))]).stringify(),
+    ));
+    assert_eq!(invalid.status, 400);
+    let valid = body(&state.handle(&post(
+        "/api/game/reset",
+        Json::obj([("width", Json::Number(160.0)), ("height", Json::Number(120.0))]).stringify(),
+    )));
+    assert_eq!(valid.get("ok").and_then(Json::as_bool), Some(true));
+    let game = valid.get("state").unwrap();
+    assert_eq!(game.get("width").and_then(Json::as_f64), Some(160.0));
+    assert_eq!(game.get("height").and_then(Json::as_f64), Some(120.0));
+    assert_eq!(game.get("hull").and_then(Json::as_f64), Some(3.0));
+}
+
