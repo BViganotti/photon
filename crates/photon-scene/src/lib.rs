@@ -11,6 +11,7 @@ pub mod mesh;
 pub mod program;
 pub mod reference;
 pub mod renderer;
+pub mod showcase;
 pub mod texture;
 
 pub use camera::Camera;
