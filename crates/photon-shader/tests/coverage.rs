@@ -46,3 +46,20 @@ fn missing_output_reports_the_fragment_stage() {
     assert!(error.errors.iter().any(|error| error.message.contains("gl_FragColor")));
 }
 
+// @@TEST uniform_slots_pack_matrix_columns
+#[test]
+fn uniform_slots_pack_matrix_columns() {
+    let stage = compile_stage(
+        Stage::Fragment,
+        "uniform mat4 u_m; uniform vec3 u_v; uniform float u_f; void main(){ gl_FragColor = vec4(u_f); }",
+    )
+    .expect("compile");
+    let slots: Vec<(String, usize)> = stage
+        .analyzed
+        .uniforms
+        .iter()
+        .map(|uniform| (uniform.name.clone(), uniform.slot))
+        .collect();
+    assert_eq!(slots, vec![("u_m".into(), 0), ("u_v".into(), 4), ("u_f".into(), 5)]);
+}
+
