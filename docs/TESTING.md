@@ -133,12 +133,12 @@ same measurements for your machine.
 
 | Benchmark | Result | Context |
 |---|---:|---|
-| `vertex_shader` | 4.21 M invocations/s | 24 instructions each, 101 M instr/s |
-| `raster_fill` | 110.9 Mpix/s | 512×512 fill, 1.18 ms/frame |
-| `scene_frame` | 11.6 ms/frame | 320×240 sphere, 768 triangles, 30k fragments, 86 fps |
-| `photon_run_frame` | 84.8 ms/frame | 320×200, 11 draws, 116k fragments, 11.8 fps |
-| `png_encode` | 40.7 Mpix/s | 512×512 stored-deflate, ~1 MB/frame |
-| `reference_frame` | 3.7 ms/frame | 48×36 AST + f64 oracle, 1.3k shaded fragments |
+| `vertex_shader` | 4.82 M invocations/s | 24 instructions each, 115.7 M instr/s |
+| `raster_fill` | 107.2 Mpix/s | 512×512 fill, 1.22 ms/frame |
+| `scene_frame` | 12.4 ms/frame | 320×240 sphere, 768 triangles, 30k fragments, 80.6 fps |
+| `photon_run_frame` | 57.6 ms/frame | 320×200, 11 draws, 116k fragments, 17.4 fps |
+| `png_encode` | 44.1 Mpix/s | 512×512 stored-deflate, ~1 MB/frame |
+| `reference_frame` | 3.5 ms/frame | 48×36 AST + f64 oracle, 1.3k shaded fragments |
 
 The game is simulation-deterministic at 60 Hz; its render rate on this software
 pipeline is lower and depends on the machine. Rendering speed never changes the
