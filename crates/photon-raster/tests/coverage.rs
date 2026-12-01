@@ -139,3 +139,18 @@ fn alpha_blend_is_source_over() {
     assert_eq!(fb.color_at(0, 0), Some([128, 0, 128, 255]));
 }
 
+// @@TEST additive_and_multiply_blending
+#[test]
+fn additive_and_multiply_blending() {
+    let mut fb = Framebuffer::new(1, 1).unwrap();
+    fb.clear([64, 32, 0, 255], 1.0, 0);
+    let mut state = PipelineState::for_framebuffer(1, 1);
+    state.depth.test = false;
+    state.blend = BlendMode::Additive;
+    draw(&mut fb, &state, Vec4::new(32.0 / 255.0, 32.0 / 255.0, 0.0, 0.0));
+    assert_eq!(fb.color_at(0, 0), Some([96, 64, 0, 255]));
+    state.blend = BlendMode::Multiply;
+    draw(&mut fb, &state, Vec4::new(0.5, 0.5, 1.0, 1.0));
+    assert_eq!(fb.color_at(0, 0), Some([48, 32, 0, 255]));
+}
+
