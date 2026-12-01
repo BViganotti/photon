@@ -166,3 +166,30 @@ fn color_write_masks_preserve_other_channels() {
     assert_eq!(fb.color_at(0, 0), Some([128, 20, 30, 128]));
 }
 
+// @@TEST scissor_and_viewport_clip_the_fill
+#[test]
+fn scissor_and_viewport_clip_the_fill() {
+    let mut fb = Framebuffer::new(8, 8).unwrap();
+    let mut state = PipelineState::for_framebuffer(8, 8);
+    state.viewport = Viewport {
+        x: 2,
+        y: 2,
+        width: 4,
+        height: 4,
+    };
+    state.scissor = Some(Rect {
+        x: 3,
+        y: 3,
+        width: 1,
+        height: 1,
+    });
+    state.depth.test = false;
+    draw(&mut fb, &state, Vec4::ONE);
+    for y in 0..8 {
+        for x in 0..8 {
+            let expected = if x == 3 && y == 3 { [255, 255, 255, 255] } else { [0, 0, 0, 0] };
+            assert_eq!(fb.color_at(x, y), Some(expected), "{x},{y}");
+        }
+    }
+}
+
