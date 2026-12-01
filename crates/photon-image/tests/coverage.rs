@@ -74,3 +74,13 @@ fn malformed_png_is_rejected() {
     assert!(Image::from_png(&png).is_err());
 }
 
+// @@TEST malformed_tga_is_rejected
+#[test]
+fn malformed_tga_is_rejected() {
+    assert!(Image::from_tga(&[]).is_err());
+    assert!(Image::from_tga(&[0u8; 18]).is_err());
+    let mut tga = Image::filled(4, 4, [1, 2, 3, 4]).unwrap().to_tga().unwrap();
+    tga.truncate(20);
+    assert!(Image::from_tga(&tga).is_err());
+}
+
