@@ -1,0 +1,13 @@
+[package]
+name = "photon-image"
+description = "PNG/TGA codecs, framebuffers, textures, mip chains and samplers"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+photon-math = { path = "../photon-math" }
+photon-gpu = { path = "../photon-gpu" }

@@ -1,0 +1,1 @@
+//! photon-raster (implementation follows).

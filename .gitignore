@@ -1,0 +1,10 @@
+/target
+/node_modules
+/test-results
+/playwright-report
+/.playwright
+*.png
+*.tga
+!docs/**/*.png
+!examples/**/*.png
+.DS_Store

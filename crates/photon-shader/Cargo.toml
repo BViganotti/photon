@@ -1,0 +1,13 @@
+[package]
+name = "photon-shader"
+description = "Photon shader language: lexer, parser, type checker, interpreter and code generator"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+photon-math = { path = "../photon-math" }
+photon-gpu = { path = "../photon-gpu" }

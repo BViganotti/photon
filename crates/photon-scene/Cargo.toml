@@ -1,0 +1,16 @@
+[package]
+name = "photon-scene"
+description = "Command buffers, render targets, scene graph and the Photon fixed-function pipeline"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+photon-math = { path = "../photon-math" }
+photon-gpu = { path = "../photon-gpu" }
+photon-shader = { path = "../photon-shader" }
+photon-image = { path = "../photon-image" }
+photon-raster = { path = "../photon-raster" }

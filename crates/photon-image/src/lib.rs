@@ -1,0 +1,1 @@
+//! photon-image (implementation follows).

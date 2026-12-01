@@ -1,0 +1,12 @@
+[package]
+name = "photon-gpu"
+description = "Photon GPU instruction set, assembler, texture interface and deterministic executor"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+photon-math = { path = "../photon-math" }

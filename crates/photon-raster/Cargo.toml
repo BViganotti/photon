@@ -1,0 +1,14 @@
+[package]
+name = "photon-raster"
+description = "Clipping, fixed-point rasterization, depth, stencil, blending and reference rasterizer"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+photon-math = { path = "../photon-math" }
+photon-gpu = { path = "../photon-gpu" }
+photon-image = { path = "../photon-image" }

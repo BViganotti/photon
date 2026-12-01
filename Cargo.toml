@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/photon-math",
+    "crates/photon-gpu",
+    "crates/photon-shader",
+    "crates/photon-image",
+    "crates/photon-raster",
+    "crates/photon-scene",
+    "crates/photon-demo",
+    "crates/photon-studio",
+    "crates/photon-tools",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["BViganotti"]
+license = "MIT"
+repository = "https://github.com/BViganotti/photon"
+rust-version = "1.80"
+
+[profile.release]
+opt-level = 3
+debug = false
+panic = "unwind"
+codegen-units = 1
+lto = "thin"

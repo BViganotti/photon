@@ -1,0 +1,17 @@
+[package]
+name = "photon-demo"
+description = "Photon Run: a low-poly deterministic game rendered by the Photon software GPU"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+photon-math = { path = "../photon-math" }
+photon-gpu = { path = "../photon-gpu" }
+photon-shader = { path = "../photon-shader" }
+photon-image = { path = "../photon-image" }
+photon-raster = { path = "../photon-raster" }
+photon-scene = { path = "../photon-scene" }

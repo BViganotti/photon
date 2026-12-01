@@ -1,0 +1,1 @@
+//! photon-scene (implementation follows).

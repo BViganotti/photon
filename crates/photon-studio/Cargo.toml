@@ -1,0 +1,18 @@
+[package]
+name = "photon-studio"
+description = "Photon Studio: embedded localhost workbench, shader editor, frame inspector and pixel debugger"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+photon-math = { path = "../photon-math" }
+photon-gpu = { path = "../photon-gpu" }
+photon-shader = { path = "../photon-shader" }
+photon-image = { path = "../photon-image" }
+photon-raster = { path = "../photon-raster" }
+photon-scene = { path = "../photon-scene" }
+photon-demo = { path = "../photon-demo" }
