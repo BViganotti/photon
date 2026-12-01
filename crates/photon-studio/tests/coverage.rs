@@ -67,3 +67,20 @@ fn json_rejects_malformed_and_deep_input() {
     assert!(Json::parse(&deep).is_err());
 }
 
+// @@TEST status_reports_defaults_and_limits
+#[test]
+fn status_reports_defaults_and_limits() {
+    let state = StudioState::new();
+    let value = body(&state.handle(&get("/api/status")));
+    assert_eq!(value.get("ok").and_then(Json::as_bool), Some(true));
+    assert_eq!(value.get("name").and_then(Json::as_str), Some("photon-studio"));
+    assert!(value
+        .get("default_vertex")
+        .and_then(Json::as_str)
+        .unwrap()
+        .contains("gl_Position"));
+    let limits = value.get("limits").unwrap();
+    assert_eq!(limits.get("max_pixels").and_then(Json::as_f64), Some(230_400.0));
+    assert!(value.get("features").and_then(Json::as_array).unwrap().len() >= 5);
+}
+
