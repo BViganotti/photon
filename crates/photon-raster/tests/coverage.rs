@@ -127,3 +127,15 @@ fn stencil_replace_then_compare() {
     assert_eq!(fb.color_at(0, 0), Some([204, 26, 26, 255]));
 }
 
+// @@TEST alpha_blend_is_source_over
+#[test]
+fn alpha_blend_is_source_over() {
+    let mut fb = Framebuffer::new(1, 1).unwrap();
+    fb.clear([0, 0, 255, 255], 1.0, 0);
+    let mut state = PipelineState::for_framebuffer(1, 1);
+    state.depth.test = false;
+    state.blend = BlendMode::Alpha;
+    draw(&mut fb, &state, Vec4::new(1.0, 0.0, 0.0, 0.5));
+    assert_eq!(fb.color_at(0, 0), Some([128, 0, 128, 255]));
+}
+
