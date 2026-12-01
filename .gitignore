@@ -1,5 +1,6 @@
 /target
 /node_modules
+tests/browser/node_modules
 /test-results
 /playwright-report
 /.playwright

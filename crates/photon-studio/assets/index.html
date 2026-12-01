@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photon Studio — software GPU workbench</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><span></span></div>
+    <div>
+      <h1>PHOTON</h1>
+      <p>software GPU studio</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Studio sections">
+    <button type="button" class="tab active" data-tab="lab" role="tab" aria-selected="true">Shader Lab</button>
+    <button type="button" class="tab" data-tab="run" role="tab" aria-selected="false">Photon Run</button>
+    <button type="button" class="tab" data-tab="diag" role="tab" aria-selected="false">Diagnostics</button>
+  </nav>
+  <div class="connection">
+    <span id="conn-dot" class="dot" aria-hidden="true"></span>
+    <span id="conn-text">connecting</span>
+    <span id="version-pill" class="pill">v—</span>
+  </div>
+</header>
+
+<main>
+  <section id="tab-lab" class="tab-panel active lab-layout" role="tabpanel" aria-label="Shader Lab">
+    <aside class="panel editor-panel">
+      <div class="panel-title">
+        <span>Shader editor</span>
+        <span class="hint">GLSL-like → Photon ISA</span>
+      </div>
+      <label class="field-label" for="vertex-editor">Vertex</label>
+      <textarea id="vertex-editor" class="editor" spellcheck="false" autocomplete="off" aria-label="Vertex shader source"></textarea>
+      <label class="field-label" for="fragment-editor">Fragment</label>
+      <textarea id="fragment-editor" class="editor tall" spellcheck="false" autocomplete="off" aria-label="Fragment shader source"></textarea>
+
+      <div class="grid2">
+        <label class="field-label" for="mesh-select">Mesh
+          <select id="mesh-select">
+            <option value="cube">Cube</option>
+            <option value="sphere">Sphere</option>
+            <option value="torus">Torus</option>
+            <option value="plane">Plane</option>
+            <option value="cone">Cone</option>
+          </select>
+        </label>
+        <label class="field-label" for="size-select">Resolution
+          <select id="size-select">
+            <option value="320x240">320 × 240</option>
+            <option value="480x320">480 × 320</option>
+            <option value="256x256">256 × 256</option>
+            <option value="160x120">160 × 120</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="sliders">
+        <label>Yaw <input id="yaw" type="range" min="-180" max="180" step="1" value="35"><output id="yaw-value">35°</output></label>
+        <label>Pitch <input id="pitch" type="range" min="-80" max="80" step="1" value="16"><output id="pitch-value">16°</output></label>
+        <label>Distance <input id="distance" type="range" min="2" max="12" step="0.1" value="4.4"><output id="distance-value">4.4</output></label>
+        <label>Spin <input id="spin" type="range" min="-180" max="180" step="1" value="20"><output id="spin-value">20°</output></label>
+      </div>
+
+      <label class="check-row">
+        <input id="reference-toggle" type="checkbox">
+        <span>Compare reference <em>AST interpreter + f64 raster</em></span>
+      </label>
+
+      <div class="actions">
+        <button id="render-button" type="button" class="primary">Compile &amp; Render <kbd>⌘↵</kbd></button>
+        <button id="reset-shaders" type="button">Defaults</button>
+      </div>
+      <div id="compile-status" class="status-box" role="status">Booting…</div>
+      <div id="errors-panel" class="errors" hidden>
+        <div class="errors-title">Diagnostics</div>
+        <ul id="error-list"></ul>
+      </div>
+    </aside>
+
+    <section class="panel stage-panel">
+      <div class="panel-title">
+        <span>Framebuffer</span>
+        <span id="stage-badge" class="hint mono">—</span>
+      </div>
+      <div id="canvas-wrap" class="canvas-wrap">
+        <canvas id="stage-canvas" width="320" height="240" aria-label="Rendered framebuffer"></canvas>
+        <div id="pixel-marker" class="pixel-marker" hidden></div>
+        <div id="canvas-busy" class="canvas-busy" hidden>rendering…</div>
+      </div>
+      <div class="stage-toolbar">
+        <div class="segmented" role="group" aria-label="Image source">
+          <button id="view-gpu" type="button" class="active">GPU</button>
+          <button id="view-reference" type="button" disabled>Reference</button>
+        </div>
+        <div id="diff-badge" class="badge" hidden></div>
+        <div id="frame-meta" class="mono hint">no frame</div>
+      </div>
+
+      <div class="panel-title below">
+        <span>Draw-call trace</span>
+        <span class="hint">per-draw raster and shader statistics</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Label</th><th>Tri</th><th>Frag</th><th>Pass</th><th>Discard</th><th>Frag steps</th><th>Tex</th></tr>
+          </thead>
+          <tbody id="trace-body">
+            <tr class="empty-row"><td colspan="8">Render a frame to inspect its draw calls.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="panel inspector-panel">
+      <div class="panel-title"><span>Pixel inspector</span><span class="hint">click the canvas</span></div>
+      <div id="pixel-empty" class="muted">No sample yet. Coordinates use a top-left origin and sample centers at +0.5.</div>
+      <div id="pixel-card" hidden>
+        <div class="swatch-row">
+          <div id="pixel-swatch" class="swatch"></div>
+          <div>
+            <div id="pixel-hex" class="mono strong">—</div>
+            <div id="pixel-coord" class="muted mono">—</div>
+          </div>
+        </div>
+        <dl class="kv">
+          <div><dt>RGB</dt><dd id="pixel-rgb" class="mono">—</dd></div>
+          <div><dt>Alpha</dt><dd id="pixel-alpha" class="mono">—</dd></div>
+          <div><dt>Depth</dt><dd id="pixel-depth" class="mono">—</dd></div>
+          <div><dt>Stencil</dt><dd id="pixel-stencil" class="mono">—</dd></div>
+          <div><dt>Reference</dt><dd id="pixel-reference" class="mono">—</dd></div>
+        </dl>
+      </div>
+
+      <div class="panel-title below"><span>Program layout</span><span class="hint">linked slots</span></div>
+      <div id="program-layout" class="layout-list">
+        <div class="muted">Compile a shader to see uniforms, samplers and varyings.</div>
+      </div>
+
+      <details class="isa-block">
+        <summary>Vertex ISA <span id="vertex-count" class="hint">0</span></summary>
+        <pre id="vertex-isa" class="isa">—</pre>
+      </details>
+      <details class="isa-block">
+        <summary>Fragment ISA <span id="fragment-count" class="hint">0</span></summary>
+        <pre id="fragment-isa" class="isa">—</pre>
+      </details>
+    </aside>
+  </section>
+
+  <section id="tab-run" class="tab-panel run-layout" role="tabpanel" aria-label="Photon Run">
+    <section class="panel stage-panel">
+      <div class="panel-title">
+        <span>Photon Run</span>
+        <span class="hint">deterministic fixed-step 60 Hz · 320 × 200</span>
+      </div>
+      <div class="canvas-wrap game-wrap">
+        <canvas id="game-canvas" width="320" height="200" aria-label="Photon Run framebuffer"></canvas>
+        <div id="game-busy" class="canvas-busy" hidden>rendering…</div>
+      </div>
+      <div class="run-controls">
+        <button id="game-play" type="button" class="primary">Play</button>
+        <button id="game-step" type="button">Step</button>
+        <button id="game-reset" type="button">Reset</button>
+        <div class="steer-group" role="group" aria-label="Steering">
+          <button id="steer-left" type="button">◀ Left</button>
+          <button id="steer-right" type="button">Right ▶</button>
+          <button id="boost" type="button">Boost</button>
+        </div>
+      </div>
+      <p class="muted small">Keyboard: <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> steer, <kbd>Space</kbd> boosts, <kbd>P</kbd> pauses, <kbd>R</kbd> resets. The simulation uses a fixed 1/60 s step; rendering never changes game state.</p>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-title"><span>Telemetry</span><span class="hint">frame hash</span></div>
+      <div id="game-hash" class="mono strong hash">—</div>
+      <dl class="kv big">
+        <div><dt>Score</dt><dd id="game-score" class="mono">0</dd></div>
+        <div><dt>Hull</dt><dd id="game-hull" class="mono">3</dd></div>
+        <div><dt>Crystals</dt><dd id="game-crystals" class="mono">0</dd></div>
+        <div><dt>Hits</dt><dd id="game-hits" class="mono">0</dd></div>
+        <div><dt>Distance</dt><dd id="game-distance" class="mono">0 m</dd></div>
+        <div><dt>Speed</dt><dd id="game-speed" class="mono">0</dd></div>
+        <div><dt>Entities</dt><dd id="game-entities" class="mono">0</dd></div>
+        <div><dt>Particles</dt><dd id="game-particles" class="mono">0</dd></div>
+        <div><dt>Frame</dt><dd id="game-frame" class="mono">0</dd></div>
+      </dl>
+      <div class="panel-title below"><span>Last frame draws</span><span class="hint" id="game-draws">0</span></div>
+      <div class="table-wrap short">
+        <table class="data-table compact">
+          <thead><tr><th>Label</th><th>Tri</th><th>Frag</th></tr></thead>
+          <tbody id="game-trace"></tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <strong>What this proves.</strong> The ship, arena, crystals, obstacles, particles and 5×7 HUD are all triangles and shader invocations executed by the software GPU. No canvas 2D, WebGL, sprites or external assets are involved.
+      </div>
+    </aside>
+  </section>
+
+  <section id="tab-diag" class="tab-panel diag-layout" role="tabpanel" aria-label="Diagnostics">
+    <section class="panel">
+      <div class="panel-title"><span>Self-test dashboard</span><span class="hint">in-process, repeatable</span></div>
+      <p class="muted">Runs a focused subset of the test suite inside the server: codec roundtrip, fixed-point raster coverage against the f64 oracle, a full shader scene against the AST interpreter, game-step determinism and deterministic transcendental accuracy.</p>
+      <div class="actions">
+        <button id="run-selftest" type="button" class="primary">Run self-test</button>
+      </div>
+      <div id="selftest-summary" class="status-box" role="status">Not run yet.</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Check</th><th>Result</th><th>ms</th><th>Detail</th></tr></thead>
+          <tbody id="selftest-body"><tr class="empty-row"><td colspan="4">Run the checks to populate this table.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-title"><span>System</span><span class="hint" id="sys-profile">—</span></div>
+      <dl class="kv big">
+        <div><dt>Version</dt><dd id="sys-version" class="mono">—</dd></div>
+        <div><dt>Uptime</dt><dd id="sys-uptime" class="mono">—</dd></div>
+        <div><dt>Lab limits</dt><dd id="sys-limits" class="mono">—</dd></div>
+        <div><dt>Server</dt><dd class="mono">127.0.0.1</dd></div>
+      </dl>
+      <div class="panel-title below"><span>Feature checklist</span></div>
+      <ul id="feature-list" class="feature-list"></ul>
+      <div class="panel-title below"><span>Reproduce</span></div>
+      <pre class="isa small">cargo test --workspace
+cargo run --release -p photon-tools -- fuzz
+cargo run --release -p photon-tools -- bench
+cargo run --release -p photon-studio</pre>
+      <div class="callout">
+        <strong>Independent oracles.</strong> Shaders are also evaluated from the AST, and coverage is independently scan-converted in f64. The dashboard never compares the GPU against itself.
+      </div>
+    </aside>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Photon · a software GPU built from scratch in Rust</span>
+  <span class="mono">no WebGL · no canvas 2D shading · no external assets</span>
+</footer>
+<div id="toast" class="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

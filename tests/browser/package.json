@@ -1,0 +1,12 @@
+{
+  "name": "photon-studio-browser-tests",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only Playwright acceptance test for Photon Studio",
+  "scripts": {
+    "test": "node studio.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

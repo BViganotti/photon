@@ -550,13 +550,13 @@ impl Game {
         let width = self.width as i32;
         let height = self.height as i32;
 
-        hud.panel(0, 0, width, 25, [0.02, 0.04, 0.07, 0.78]);
+        hud.panel(0, 0, width, 33, [0.02, 0.04, 0.07, 0.78]);
         hud.panel(0, height - 17, width, 17, [0.02, 0.04, 0.07, 0.72]);
 
         hud.text(
             font,
             7,
-            4,
+            3,
             2,
             "PHOTON RUN",
             [0.45, 0.95, 1.0, 1.0],
@@ -565,7 +565,7 @@ impl Game {
         hud.text(
             font,
             7,
-            18,
+            22,
             1,
             &score,
             [0.82, 0.92, 1.0, 1.0],
@@ -576,7 +576,7 @@ impl Game {
         hud.text(
             font,
             width - 7 - hull_width,
-            6,
+            7,
             2,
             &hull,
             if self.hull <= 1 {
