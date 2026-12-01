@@ -64,3 +64,13 @@ fn image_bounds_clear_and_nearest_sampling() {
     assert_eq!(image.pixel(2, 0), None);
 }
 
+// @@TEST malformed_png_is_rejected
+#[test]
+fn malformed_png_is_rejected() {
+    assert!(matches!(Image::from_png(b"not a png"), Err(ImageError::BadSignature)));
+    assert!(Image::from_png(b"\x89PNG\r\n\x1a\n").is_err());
+    let mut png = Image::filled(4, 4, [1, 2, 3, 4]).unwrap().to_png();
+    png.truncate(png.len() / 2);
+    assert!(Image::from_png(&png).is_err());
+}
+
