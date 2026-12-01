@@ -90,3 +90,16 @@ fn particles_stay_bounded() {
     assert!(game.frame == 600);
 }
 
+// @@TEST hud_is_the_last_draw_in_a_rendered_frame
+#[test]
+fn hud_is_the_last_draw_in_a_rendered_frame() {
+    let mut game = fresh();
+    let report = game.render().expect("render");
+    assert!(report.draws >= 5);
+    assert_eq!(game.trace().len() as u64, report.draws);
+    assert_eq!(game.trace().last().map(|row| row.label.as_str()), Some("hud"));
+    assert_eq!(game.framebuffer().width(), 320);
+    assert_eq!(game.framebuffer().height(), 200);
+    assert!(report.stats.fragments > 10_000);
+}
+
