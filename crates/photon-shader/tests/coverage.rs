@@ -63,3 +63,17 @@ fn uniform_slots_pack_matrix_columns() {
     assert_eq!(slots, vec![("u_m".into(), 0), ("u_v".into(), 4), ("u_f".into(), 5)]);
 }
 
+// @@TEST const_initializers_reach_the_ast_evaluator
+#[test]
+fn const_initializers_reach_the_ast_evaluator() {
+    let stage = compile_stage(
+        Stage::Fragment,
+        "const float SCALE = 2.0; const vec3 TINT = vec3(0.25, 0.5, 0.75);
+         void main(){ gl_FragColor = vec4(TINT * SCALE, 1.0); }",
+    )
+    .expect("compile");
+    let output = evaluate(&stage.analyzed, BTreeMap::new(), &NoTextureBinding).expect("eval");
+    let color = output.global("gl_FragColor").expect("color").lanes4();
+    assert_eq!(color, [0.5, 1.0, 1.5, 1.0]);
+}
+
