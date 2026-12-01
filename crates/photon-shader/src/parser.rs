@@ -492,7 +492,7 @@ impl Parser {
             self.advance();
             let target = self.parse_unary()?;
             let read = self.fresh_clone(&target);
-            let one = self.new_expr(ExprKind::FloatLit(1.0), span);
+            let one = self.new_expr(ExprKind::IntLit(1), span);
             let value = self.new_expr(
                 ExprKind::Binary(BinOp::Add, Box::new(read), Box::new(one)),
                 span,
@@ -506,7 +506,7 @@ impl Parser {
             self.advance();
             let target = self.parse_unary()?;
             let read = self.fresh_clone(&target);
-            let one = self.new_expr(ExprKind::FloatLit(1.0), span);
+            let one = self.new_expr(ExprKind::IntLit(1), span);
             let value = self.new_expr(
                 ExprKind::Binary(BinOp::Sub, Box::new(read), Box::new(one)),
                 span,
@@ -538,7 +538,7 @@ impl Parser {
                 self.advance();
                 let span = expr.span;
                 let read = self.fresh_clone(&expr);
-                let one = self.new_expr(ExprKind::FloatLit(1.0), span);
+                let one = self.new_expr(ExprKind::IntLit(1), span);
                 let value = self.new_expr(
                     ExprKind::Binary(BinOp::Add, Box::new(read), Box::new(one)),
                     span,
@@ -551,7 +551,7 @@ impl Parser {
                 self.advance();
                 let span = expr.span;
                 let read = self.fresh_clone(&expr);
-                let one = self.new_expr(ExprKind::FloatLit(1.0), span);
+                let one = self.new_expr(ExprKind::IntLit(1), span);
                 let value = self.new_expr(
                     ExprKind::Binary(BinOp::Sub, Box::new(read), Box::new(one)),
                     span,
