@@ -77,3 +77,30 @@ fn const_initializers_reach_the_ast_evaluator() {
     assert_eq!(color, [0.5, 1.0, 1.5, 1.0]);
 }
 
+// @@TEST loops_break_and_continue_match_expected_values
+#[test]
+fn loops_break_and_continue_match_expected_values() {
+    let stage = compile_stage(
+        Stage::Fragment,
+        r#"
+        void main() {
+            float sum = 0.0;
+            for (int i = 0; i < 6; i = i + 1) {
+                if (i == 2) { continue; }
+                if (i == 5) { break; }
+                sum = sum + 1.0;
+            }
+            int n = 0;
+            while (n < 3) { n = n + 1; }
+            gl_FragColor = vec4(sum, float(n), 0.0, 1.0);
+        }
+        "#,
+    )
+    .expect("compile");
+    let output = evaluate(&stage.analyzed, BTreeMap::new(), &NoTextureBinding).expect("eval");
+    assert_eq!(
+        output.global("gl_FragColor").expect("color").lanes4(),
+        [4.0, 3.0, 0.0, 1.0]
+    );
+}
+
