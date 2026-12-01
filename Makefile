@@ -1,4 +1,4 @@
-.PHONY: build release test test-release studio bench fuzz e2e fmt check clean
+.PHONY: build release test test-release studio bench fuzz goldens e2e fmt check clean
 
 build:
 	cargo build --workspace
@@ -21,8 +21,12 @@ bench:
 fuzz:
 	cargo run --release -p photon-tools -- fuzz
 
+goldens:
+	cargo run --release -p photon-tools -- goldens --check
+
 e2e:
-	npx playwright test
+	cd tests/browser && npm install --no-audit --no-fund
+	cd tests/browser && node studio.test.mjs
 
 fmt:
 	cargo fmt --all
