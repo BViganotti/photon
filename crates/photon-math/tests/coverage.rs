@@ -10,14 +10,20 @@ fn close4(a: Vec4, b: Vec4) -> bool {
     close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z) && close(a.w, b.w)
 }
 
-// @@TEST vec4_perspective_divide
+// @@TEST mat2_and_mat3_inverse_roundtrip
 #[test]
-fn vec4_perspective_divide() {
-    let divided = Vec4::new(2.0, 4.0, 6.0, 2.0).perspective_divide();
-    assert_eq!(divided, Vec3::new(1.0, 2.0, 3.0));
-    let untouched = Vec4::new(2.0, 4.0, 6.0, 0.0).perspective_divide();
-    assert_eq!(untouched, Vec3::new(2.0, 4.0, 6.0));
-    assert_eq!(Vec4::new(1.0, 2.0, 3.0, 4.0).xyz(), Vec3::new(1.0, 2.0, 3.0));
-    assert_eq!(Vec4::new(1.0, 2.0, 3.0, 4.0).xy(), Vec2::new(1.0, 2.0));
+fn mat2_and_mat3_inverse_roundtrip() {
+    let m2 = Mat2::from_rows([[2.0, 1.0], [1.0, 3.0]]);
+    let identity2 = m2.mul_mat2(m2.inverse());
+    assert!(close(identity2.to_rows()[0][0], 1.0));
+    assert!(close(identity2.to_rows()[0][1], 0.0));
+    let m3 = Mat3::from_rows([[2.0, 0.0, 1.0], [1.0, 3.0, 0.0], [0.0, 1.0, 4.0]]);
+    let identity3 = m3.mul_mat3(m3.inverse());
+    for row in 0..3 {
+        for column in 0..3 {
+            let expected = if row == column { 1.0 } else { 0.0 };
+            assert!(close(identity3.to_rows()[row][column], expected));
+        }
+    }
 }
 
