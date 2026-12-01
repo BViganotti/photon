@@ -48,3 +48,19 @@ fn tga_roundtrips_true_color_and_alpha() {
     assert_eq!(decoded, image);
 }
 
+// @@TEST image_bounds_clear_and_nearest_sampling
+#[test]
+fn image_bounds_clear_and_nearest_sampling() {
+    let mut image = Image::new(2, 2).expect("image");
+    assert!(!image.set_pixel(2, 0, [1, 2, 3, 4]));
+    assert!(!image.set_pixel(0, 2, [1, 2, 3, 4]));
+    assert!(image.set_pixel(0, 0, [255, 0, 0, 255]));
+    assert!(image.set_pixel(1, 0, [0, 255, 0, 255]));
+    assert_eq!(image.sample_nearest(0.25, 0.25), [255, 0, 0, 255]);
+    assert_eq!(image.sample_nearest(0.75, 0.25), [0, 255, 0, 255]);
+    assert_eq!(image.sample_nearest(1.25, 0.25), [255, 0, 0, 255]);
+    image.clear([9, 8, 7, 6]);
+    assert_eq!(image.pixel(1, 1), Some([9, 8, 7, 6]));
+    assert_eq!(image.pixel(2, 0), None);
+}
+
